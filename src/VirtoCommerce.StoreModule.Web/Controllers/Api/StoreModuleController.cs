@@ -291,11 +291,26 @@ namespace VirtoCommerce.StoreModule.Web.Controllers.Api
                 return Forbid();
             }
 
+            var storeId = store.Id;
+
             patchDocument.ApplyTo(store, ModelState);
+
+            // The save is keyed by store.Id: a patched Id would write to (or create) a store that was never authorized
+            if (store.Id != storeId)
+            {
+                ModelState.AddModelError(nameof(Store.Id), "Store id cannot be changed.");
+            }
 
             if (!ModelState.IsValid)
             {
                 return BadRequest(ModelState);
+            }
+
+            // Authorize again: the patch may have changed what the scope check depends on
+            authorizationResult = await authorizationService.AuthorizeAsync(User, store, new StoreAuthorizationRequirement(ModuleConstants.Security.Permissions.Update));
+            if (!authorizationResult.Succeeded)
+            {
+                return Forbid();
             }
 
             await storeService.SaveChangesAsync([store]);
