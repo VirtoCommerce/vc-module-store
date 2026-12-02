@@ -41,6 +41,7 @@ using VirtoCommerce.StoreModule.Data.Services;
 using VirtoCommerce.StoreModule.Data.SqlServer;
 using VirtoCommerce.StoreModule.MCP;
 using VirtoCommerce.StoreModule.Web.Authorization;
+using static VirtoCommerce.Platform.Core.PlatformConstants.Security.Permissions;
 
 using ISeoResolver = VirtoCommerce.Seo.Core.Services.ISeoResolver;
 
@@ -95,6 +96,7 @@ namespace VirtoCommerce.StoreModule.Web
             serviceCollection.AddTransient<StoreExportImport>();
             serviceCollection.AddTransient<ISeoResolver, StoreSeoResolver>();
             serviceCollection.AddTransient<IAuthorizationHandler, StoreAuthorizationHandler>();
+            serviceCollection.AddTransient<IAuthorizationHandler, StoreLoginOnBehalfAuthorizationHandler>();
             serviceCollection.AddTransient<IStoreCurrencyResolver, StoreCurrencyResolver>();
             serviceCollection.AddTransient<IPublicStoreSettings, PublicStoreSettings>();
             serviceCollection.AddTransient<IStoreAuthenticationService, StoreAuthenticationService>();
@@ -141,6 +143,7 @@ namespace VirtoCommerce.StoreModule.Web
 
             permissionsRegistrar.WithAvailabeScopesForPermissions(
                 [
+                    SecurityLoginOnBehalf,
                     ModuleConstants.Security.Permissions.Read,
                     ModuleConstants.Security.Permissions.Update,
                     ModuleConstants.Security.Permissions.Delete,
