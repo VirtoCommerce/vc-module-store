@@ -17,6 +17,7 @@ using VirtoCommerce.StoreModule.Core.Notifications;
 using VirtoCommerce.StoreModule.Core.Services;
 using VirtoCommerce.StoreModule.Data.Authorization;
 using VirtoCommerce.StoreModule.Web.Model;
+using static VirtoCommerce.Platform.Core.PlatformConstants.Security.Permissions;
 
 namespace VirtoCommerce.StoreModule.Web.Controllers.Api
 {
@@ -226,8 +227,7 @@ namespace VirtoCommerce.StoreModule.Web.Controllers.Api
                 if (user != null)
                 {
                     var userPrincipal = await signInManager.CreateUserPrincipalAsync(user);
-                    // VP-6462: Here we intentionally use inlined platform "platform:security:loginOnBehalf" permission to not create a dependency on the latest platform
-                    var authorizationResult = await authorizationService.AuthorizeAsync(userPrincipal, store, new StoreAuthorizationRequirement("platform:security:loginOnBehalf"));
+                    var authorizationResult = await authorizationService.AuthorizeAsync(userPrincipal, store, new StoreAuthorizationRequirement(SecurityLoginOnBehalf));
                     result.CanLoginOnBehalf = authorizationResult.Succeeded;
                 }
             }
