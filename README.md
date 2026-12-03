@@ -17,9 +17,9 @@ The Store module provides multi-store management capabilities for the Virto Comm
 * **Email verification** — Configurable email verification flow that sends confirmation emails to store users via the Notifications module.
 * **Dynamic email notifications** — Send dynamic notifications with custom fields to store or administrator email addresses.
 * **Trusted groups** — Define groups of stores that share user logins across storefronts.
-* **Login on behalf** — Check whether a contact has permission to log in on behalf of another user within a store context.
+* **Login on behalf** — Allow an operator to log in on behalf of customers of the stores selected in the scope of the operator's `platform:security:loginOnBehalf` permission, and check whether an operator can do it in a given store.
 * **Public store settings** — Expose publicly accessible (anonymous) store settings grouped by module.
-* **Scoped security** — Restrict permissions (read, update, delete) to specific stores via `StoreSelectedScope`.
+* **Scoped security** — Restrict permissions (read, update, delete, login on behalf) to specific stores via `StoreSelectedScope`.
 * **Export/Import** — Full store data export and import with batched JSON serialization.
 * **Change logging** — Automatic change log entries for store modifications via background jobs.
 * **Store setup for AI agents** — With the MCP module installed, an AI assistant sets up, checks and opens stores through tools, every change after approval; other modules plug their part of a store's setup into a contract in Store.Core.
