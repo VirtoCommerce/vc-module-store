@@ -26,10 +26,10 @@ namespace VirtoCommerce.StoreModule.Web.Authorization
             await base.HandleRequirementAsync(context, requirement);
             if (!context.HasSucceeded)
             {
-                var userPermission = context.User.FindPermission(requirement.Permission, _jsonOptions.SerializerSettings);
-                if (userPermission != null)
+                var userPermissions = context.User.FindPermissions(requirement.Permission, _jsonOptions.SerializerSettings);
+                if (userPermissions.Count > 0)
                 {
-                    var storeSelectedScopes = userPermission.AssignedScopes.OfType<StoreSelectedScope>();
+                    var storeSelectedScopes = userPermissions.SelectMany(x => x.AssignedScopes).OfType<StoreSelectedScope>();
                     var allowedStoreIds = storeSelectedScopes.Select(x => x.StoreId).Distinct().ToArray();
                     if (context.Resource is StoreSearchCriteria criteria)
                     {
