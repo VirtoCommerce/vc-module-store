@@ -11,6 +11,7 @@ using VirtoCommerce.MCP.Core.Services;
 using VirtoCommerce.MCP.Core.Settings;
 using VirtoCommerce.Platform.Core.Common;
 using VirtoCommerce.Platform.Core.Settings;
+using VirtoCommerce.Platform.Data.Validators;
 using VirtoCommerce.StoreModule.Core.MCP.StoreSetup;
 using VirtoCommerce.StoreModule.Core.Model;
 
@@ -202,7 +203,10 @@ public class StoreSetupSettings(
             case SettingValueType.DateTime when DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var date):
                 value = date;
                 return true;
-            case SettingValueType.ShortText or SettingValueType.LongText or SettingValueType.Json or SettingValueType.Cron:
+            case SettingValueType.ShortText or SettingValueType.LongText or SettingValueType.Json:
+                value = text;
+                return true;
+            case SettingValueType.Cron when IsValidCron(text):
                 value = text;
                 return true;
             default:
@@ -210,10 +214,19 @@ public class StoreSetupSettings(
         }
     }
 
-    // A short text longer than its column would be refused only when it is saved, after the approval.
+    // The validator the platform's settings save runs, so the plan takes exactly the crons the save takes.
+    protected virtual bool IsValidCron(string text)
+    {
+        var entry = new ObjectSettingEntry { ValueType = SettingValueType.Cron, Value = text };
+
+        return new ObjectSettingEntryValidator().Validate(entry).IsValid;
+    }
+
+    // A short text longer than its column would be refused only when it is saved, after the approval. A cron is saved in
+    // the same column.
     protected virtual string GetTextLengthError(SettingDescriptor descriptor, object value)
     {
-        if (descriptor.ValueType == SettingValueType.ShortText && value is string { Length: > MaxShortTextLength })
+        if (descriptor.ValueType is SettingValueType.ShortText or SettingValueType.Cron && value is string { Length: > MaxShortTextLength })
         {
             return $"Setting '{descriptor.Name}' takes at most {MaxShortTextLength} characters.";
         }
@@ -279,6 +292,7 @@ public class StoreSetupSettings(
             SettingValueType.PositiveInteger => "a whole number above 0",
             SettingValueType.Decimal => "a number",
             SettingValueType.DateTime => "a date and time, such as 2026-01-31T12:00:00Z",
+            SettingValueType.Cron => "a cron expression of 5 fields, or 6 with the seconds first, such as '0 0 * * *'",
             _ => "a text",
         };
     }
