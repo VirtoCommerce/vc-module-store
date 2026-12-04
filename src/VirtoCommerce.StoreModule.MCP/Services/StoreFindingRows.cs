@@ -36,8 +36,7 @@ public class StoreFindingRows(IStoreSetupService setupService)
         return row;
     }
 
-    // The finding's own fix, the tool that fixes it when its part takes a section, and the back-office screen
-    // (McpFinding.GetFix: a finding only a person can fix, such as an empty secret, names no tool).
+    // McpFinding.GetFix names no tool for a finding only a person can fix, such as an empty secret.
     protected virtual string GetFix(McpFinding finding, bool partTakesSection, string backOfficeLink, bool inCreate)
     {
         if (!partTakesSection)

@@ -174,8 +174,6 @@ public class StoreSetupTools(
                 continue;
             }
 
-            // Read with the names the agent sees; a field a section does not have is refused, not ignored, so a misspelled
-            // field never changes nothing silently.
             try
             {
                 sections[part.Name] = json.ValueKind == JsonValueKind.Null ? null : json.Deserialize(part.SectionType, McpSerialization.StrictOptions);
