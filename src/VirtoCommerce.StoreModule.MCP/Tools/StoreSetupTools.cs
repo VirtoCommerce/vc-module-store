@@ -4,7 +4,6 @@ using System.ComponentModel;
 using System.Linq;
 using System.Security.Claims;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using ModelContextProtocol;
@@ -38,13 +37,6 @@ public class StoreSetupTools(
     IStoreSearchService storeSearchService,
     IStoreSetupService setupService)
 {
-    // Sections are read with the names the agent sees. A field a section does not have is refused, not ignored, so a
-    // misspelled field never changes nothing silently.
-    private static readonly JsonSerializerOptions _sectionOptions = new(McpSerialization.Options)
-    {
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-    };
-
     [McpServerTool(Name = StoreSetupLeftovers.CreateToolName, ReadOnly = false, Destructive = false, Idempotent = true)]
     [Authorize(StorePermissions.Create)]
     [McpRequiresApproval]
@@ -182,9 +174,11 @@ public class StoreSetupTools(
                 continue;
             }
 
+            // Read with the names the agent sees; a field a section does not have is refused, not ignored, so a misspelled
+            // field never changes nothing silently.
             try
             {
-                sections[part.Name] = json.ValueKind == JsonValueKind.Null ? null : json.Deserialize(part.SectionType, _sectionOptions);
+                sections[part.Name] = json.ValueKind == JsonValueKind.Null ? null : json.Deserialize(part.SectionType, McpSerialization.StrictOptions);
             }
             catch (JsonException ex)
             {
