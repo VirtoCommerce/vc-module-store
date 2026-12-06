@@ -3,9 +3,12 @@ using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using FluentAssertions;
+using FluentValidation;
+using FluentValidation.Results;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using VirtoCommerce.Platform.Core.Security;
@@ -24,6 +27,8 @@ namespace VirtoCommerce.StoreModule.Tests
         private const string ScopedStoreId = "A";
         private const string OtherStoreId = "B";
         private const string UserId = "user1";
+        private const string InvalidUrl = "ftp://example.com/store";
+        private const string UrlError = "'Url' must be an absolute http or https URL.";
 
         private readonly Mock<IStoreService> _storeService = new();
         private readonly Mock<IAuthorizationService> _authorizationService = new();
@@ -93,6 +98,40 @@ namespace VirtoCommerce.StoreModule.Tests
         }
 
         [Fact]
+        public async Task CreateStore_InvalidStore_ReturnsBadRequestWithErrors()
+        {
+            SetupSaveFailsValidation();
+
+            var result = await CreateController().CreateStore(new Store { Id = "NEW", Url = InvalidUrl });
+
+            AssertValidationErrors(result.Result);
+        }
+
+        [Fact]
+        public async Task UpdateStore_InvalidStore_ReturnsBadRequestWithErrors()
+        {
+            _callerPermissions[ModuleConstants.Security.Permissions.Update] = [ScopedStoreId];
+            SetupSaveFailsValidation();
+
+            var result = await CreateController().UpdateStore(new Store { Id = ScopedStoreId, Url = InvalidUrl });
+
+            AssertValidationErrors(result);
+        }
+
+        [Fact]
+        public async Task PatchStore_InvalidStore_ReturnsBadRequestWithErrors()
+        {
+            _callerPermissions[ModuleConstants.Security.Permissions.Update] = [ScopedStoreId];
+            SetupSaveFailsValidation();
+            var patch = new JsonPatchDocument<Store>();
+            patch.Replace(x => x.Url, InvalidUrl);
+
+            var result = await CreateController().PatchStore(ScopedStoreId, patch);
+
+            AssertValidationErrors(result);
+        }
+
+        [Fact]
         public async Task GetUserAllowedStores_WithoutReadPermission_IsForbidden()
         {
             var result = await CreateController().GetUserAllowedStores(UserId);
@@ -127,6 +166,20 @@ namespace VirtoCommerce.StoreModule.Tests
             var result = await CreateController().GetUserAllowedStores("unknown");
 
             result.Result.Should().BeOfType<NotFoundResult>();
+        }
+
+        private void SetupSaveFailsValidation()
+        {
+            _storeService
+                .Setup(x => x.SaveChangesAsync(It.IsAny<IList<Store>>()))
+                .ThrowsAsync(new ValidationException([new ValidationFailure(nameof(Store.Url), UrlError)]));
+        }
+
+        private static void AssertValidationErrors(IActionResult result)
+        {
+            var errors = result.Should().BeOfType<BadRequestObjectResult>().Which.Value.Should().BeOfType<SerializableError>().Which;
+            errors.Should().ContainKey(nameof(Store.Url));
+            ((string[])errors[nameof(Store.Url)]).Should().Equal(UrlError);
         }
 
         private bool IsAllowed(object resource, StoreAuthorizationRequirement requirement)

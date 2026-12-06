@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -126,7 +127,15 @@ namespace VirtoCommerce.StoreModule.Web.Controllers.Api
                 }
             }
 
-            await storeService.SaveChangesAsync([store]);
+            try
+            {
+                await storeService.SaveChangesAsync([store]);
+            }
+            catch (ValidationException ex)
+            {
+                return ValidationErrors(ex);
+            }
+
             return Ok(store);
         }
 
@@ -144,7 +153,15 @@ namespace VirtoCommerce.StoreModule.Web.Controllers.Api
             {
                 return Forbid();
             }
-            await storeService.SaveChangesAsync([store]);
+            try
+            {
+                await storeService.SaveChangesAsync([store]);
+            }
+            catch (ValidationException ex)
+            {
+                return ValidationErrors(ex);
+            }
+
             return NoContent();
         }
 
@@ -343,9 +360,29 @@ namespace VirtoCommerce.StoreModule.Web.Controllers.Api
                 return Forbid();
             }
 
-            await storeService.SaveChangesAsync([store]);
+            try
+            {
+                await storeService.SaveChangesAsync([store]);
+            }
+            catch (ValidationException ex)
+            {
+                return ValidationErrors(ex);
+            }
 
             return NoContent();
+        }
+
+        /// <summary>
+        /// Returns store validation errors as 400 Bad Request, without exception details
+        /// </summary>
+        protected virtual ActionResult ValidationErrors(ValidationException exception)
+        {
+            foreach (var error in exception.Errors)
+            {
+                ModelState.AddModelError(error.PropertyName, error.ErrorMessage);
+            }
+
+            return BadRequest(ModelState);
         }
     }
 }
