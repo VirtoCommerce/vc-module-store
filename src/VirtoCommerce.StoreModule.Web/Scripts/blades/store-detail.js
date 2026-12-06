@@ -1,6 +1,6 @@
 angular.module('virtoCommerce.storeModule')
-    .controller('virtoCommerce.storeModule.storeDetailController', ['$scope', 'platformWebApp.bladeNavigationService', 'virtoCommerce.storeModule.stores', 'virtoCommerce.storeModule.catalogs', 'platformWebApp.settings', 'platformWebApp.settings.helper', 'platformWebApp.dialogService', 'virtoCommerce.coreModule.currency.currencyUtils', 'platformWebApp.metaFormsService',
-        function ($scope, bladeNavigationService, stores, catalogs, settings, settingsHelper, dialogService, currencyUtils, metaFormsService) {
+    .controller('virtoCommerce.storeModule.storeDetailController', ['$scope', 'platformWebApp.bladeNavigationService', 'virtoCommerce.storeModule.stores', 'virtoCommerce.storeModule.catalogs', 'platformWebApp.settings', 'platformWebApp.settings.helper', 'platformWebApp.dialogService', 'virtoCommerce.coreModule.currency.currencyUtils', 'platformWebApp.metaFormsService', 'virtoCommerce.storeModule.storeUrl',
+        function ($scope, bladeNavigationService, stores, catalogs, settings, settingsHelper, dialogService, currencyUtils, metaFormsService, storeUrl) {
             var blade = $scope.blade;
             blade.updatePermission = 'store:update';
             blade.subtitle = 'stores.blades.store-detail.subtitle';
@@ -138,10 +138,10 @@ angular.module('virtoCommerce.storeModule')
                 {
                     name: "platform.commands.open-browser", icon: 'fa fa-external-link',
                     executeMethod: function () {
-                        window.open(blade.currentEntity.url, '_blank');
+                        storeUrl.openInNewWindow(blade.currentEntity.url);
                     },
                     canExecuteMethod: function () {
-                        return blade.currentEntity && blade.currentEntity.url;
+                        return blade.currentEntity && storeUrl.isWebUrl(blade.currentEntity.url);
                     }
                 },
                 {

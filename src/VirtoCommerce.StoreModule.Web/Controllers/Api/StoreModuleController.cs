@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
@@ -114,6 +115,17 @@ namespace VirtoCommerce.StoreModule.Web.Controllers.Api
         [Authorize(ModuleConstants.Security.Permissions.Create)]
         public async Task<ActionResult<Store>> CreateStore([FromBody] Store store)
         {
+            // The save is keyed by store.Id, so a body Id of an existing store updates that store: require the update right on it
+            var existingStore = string.IsNullOrEmpty(store?.Id) ? null : await storeService.GetNoCloneAsync(store.Id, nameof(StoreResponseGroup.StoreInfo));
+            if (existingStore != null)
+            {
+                var authorizationResult = await authorizationService.AuthorizeAsync(User, existingStore, new StoreAuthorizationRequirement(ModuleConstants.Security.Permissions.Update));
+                if (!authorizationResult.Succeeded)
+                {
+                    return Forbid();
+                }
+            }
+
             await storeService.SaveChangesAsync([store]);
             return Ok(store);
         }
@@ -244,15 +256,33 @@ namespace VirtoCommerce.StoreModule.Web.Controllers.Api
         [Route("allowed/{userId}")]
         public async Task<ActionResult<Store[]>> GetUserAllowedStores(string userId)
         {
-            var user = await userManager.FindByIdAsync(userId);
-            if (user != null)
+            // Only callers who may read stores; a reader limited to selected stores gets only those stores
+            var authorizationResult = await authorizationService.AuthorizeAsync(User, new StoreSearchCriteria(), new StoreAuthorizationRequirement(ModuleConstants.Security.Permissions.Read));
+            if (!authorizationResult.Succeeded)
             {
-                var storeIds = await storeService.GetUserAllowedStoreIdsAsync(user);
-                var stores = await storeService.GetNoCloneAsync(storeIds, nameof(StoreResponseGroup.StoreInfo));
-                return Ok(stores);
+                return Forbid();
             }
 
-            return NotFound();
+            var user = await userManager.FindByIdAsync(userId);
+            if (user == null)
+            {
+                return NotFound();
+            }
+
+            var storeIds = await storeService.GetUserAllowedStoreIdsAsync(user);
+            var stores = await storeService.GetNoCloneAsync(storeIds, nameof(StoreResponseGroup.StoreInfo));
+
+            var readableStores = new List<Store>();
+            foreach (var store in stores)
+            {
+                authorizationResult = await authorizationService.AuthorizeAsync(User, store, new StoreAuthorizationRequirement(ModuleConstants.Security.Permissions.Read));
+                if (authorizationResult.Succeeded)
+                {
+                    readableStores.Add(store);
+                }
+            }
+
+            return Ok(readableStores.ToArray());
         }
 
         [HttpGet]
