@@ -1,6 +1,12 @@
 angular.module('virtoCommerce.storeModule')
-    .controller('virtoCommerce.storeModule.storeDetailController', ['$scope', 'platformWebApp.bladeNavigationService', 'virtoCommerce.storeModule.stores', 'virtoCommerce.storeModule.catalogs', 'platformWebApp.settings', 'platformWebApp.settings.helper', 'platformWebApp.dialogService', 'virtoCommerce.coreModule.currency.currencyUtils', 'platformWebApp.metaFormsService', 'virtoCommerce.storeModule.storeUrl',
-        function ($scope, bladeNavigationService, stores, catalogs, settings, settingsHelper, dialogService, currencyUtils, metaFormsService, storeUrl) {
+    .controller('virtoCommerce.storeModule.storeDetailController', [
+        '$scope', '$injector', 'platformWebApp.bladeNavigationService', 'virtoCommerce.storeModule.stores',
+        'platformWebApp.settings', 'platformWebApp.settings.helper', 'virtoCommerce.storeModule.storeUrl',
+        function ($scope, $injector, bladeNavigationService, stores, settings, settingsHelper, storeUrl) {
+            var catalogs = $injector.get('virtoCommerce.storeModule.catalogs');
+            var dialogService = $injector.get('platformWebApp.dialogService');
+            var currencyUtils = $injector.get('virtoCommerce.coreModule.currency.currencyUtils');
+            var metaFormsService = $injector.get('platformWebApp.metaFormsService');
             var blade = $scope.blade;
             blade.updatePermission = 'store:update';
             blade.subtitle = 'stores.blades.store-detail.subtitle';
