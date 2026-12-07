@@ -36,11 +36,9 @@
         always-visible
       >
         <template #body="{ data: seo }">
-          <div class="tw-inline-flex">
-            <VcStatus :variant="seo.isActive ? 'success' : 'info'">
-              {{ $t(seo.isActive ? "STORES.COMMON.ACTIVE" : "STORES.COMMON.INACTIVE") }}
-            </VcStatus>
-          </div>
+          <VcStatus :variant="seo.isActive ? 'success' : 'info'">
+            {{ $t(seo.isActive ? "STORES.COMMON.ACTIVE" : "STORES.COMMON.INACTIVE") }}
+          </VcStatus>
         </template>
       </VcColumn>
     </VcDataTable>
