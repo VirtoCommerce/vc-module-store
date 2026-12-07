@@ -365,8 +365,8 @@ public class StoreBasicsSetupPart(
         AddStoreValidatorErrors(plan, store, "The store id may hold letters, digits, '_' and '-' only.");
     }
 
-    // StoreService runs the same checks on every save, so a store saved with an id they refuse, such as by an import, can
-    // no longer be saved.
+    // StoreService runs the same checks on every save, so a store whose id they refuse, saved before they existed or
+    // written into the database, can no longer be saved.
     protected virtual void AddExistingStoreValidationErrors(McpSetupPartPlan plan, Store store)
     {
         AddStoreValidatorErrors(plan, store,
