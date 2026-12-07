@@ -41,8 +41,8 @@ public static class StoreToolsTestContext
     public static readonly string[] RolePermissions =
     [
         "store:access", "store:read", "store:create", "store:update", "catalog:read", "catalog:create", "catalog:update",
-        "catalog:BrowseFilters:Read", "catalog:BrowseFilters:Update", "pricing:read", "inventory:fulfillment:read",
-        "shipping:read", "shipping:update", "tax:read", "tax:update", "platform:setting:read", "mcp:audit:read",
+        "catalog:BrowseFilters:Read", "catalog:BrowseFilters:Update", "pricing:read", "inventory:fulfillment:read", "payment:read",
+        "payment:update", "shipping:read", "shipping:update", "tax:read", "tax:update", "platform:setting:read", "mcp:audit:read",
     ];
 
     public static readonly SettingDescriptor TaxCalculation = new() { Name = "Stores.TaxCalculationEnabled", ModuleId = "VirtoCommerce.Store", ValueType = SettingValueType.Boolean, DefaultValue = false };
