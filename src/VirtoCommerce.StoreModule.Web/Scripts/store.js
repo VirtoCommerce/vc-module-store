@@ -30,8 +30,9 @@ angular.module(moduleName, [
         }]
     )
     .run(
-        ['platformWebApp.bladeNavigationService', 'platformWebApp.metaFormsService', 'platformWebApp.loginOfBehalfUrlResolver', '$q', 'platformWebApp.mainMenuService', 'platformWebApp.widgetService', '$state', 'platformWebApp.permissionScopeResolver', 'virtoCommerce.storeModule.stores',
-            function (bladeNavigationService, metaFormsService, loginOfBehalfUrlResolver, $q, mainMenuService, widgetService, $state, scopeResolver, stores) {
+        ['platformWebApp.bladeNavigationService', 'platformWebApp.metaFormsService', 'platformWebApp.mainMenuService',
+            'platformWebApp.widgetService', '$state', 'platformWebApp.permissionScopeResolver', 'virtoCommerce.storeModule.stores',
+            function (bladeNavigationService, metaFormsService, mainMenuService, widgetService, $state, scopeResolver, stores) {
                 //Register module in main menu
                 var menuItem = {
                     path: 'browse/store',
@@ -114,13 +115,16 @@ angular.module(moduleName, [
                     }
                 };
                 scopeResolver.register(selectedStoreScope);
-
+            }])
+    .run(
+        ['platformWebApp.loginOfBehalfUrlResolver', '$q', 'virtoCommerce.storeModule.stores', 'virtoCommerce.storeModule.storeUrl',
+            function (loginOfBehalfUrlResolver, $q, stores, storeUrl) {
                 // resolver for login-on-behalf functionality in platform account blade
                 loginOfBehalfUrlResolver.register((user) => {
                     return $q(function (resolve) {
                         if (user.storeId) {
                             stores.get({ id: user.storeId },
-                                (data) => resolve(data.url)
+                                (data) => resolve(storeUrl.isWebUrl(data.url) ? data.url : null)
                             );
                         } else {
                             resolve(null);
