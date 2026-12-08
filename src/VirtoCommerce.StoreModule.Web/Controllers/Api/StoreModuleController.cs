@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -114,7 +116,26 @@ namespace VirtoCommerce.StoreModule.Web.Controllers.Api
         [Authorize(ModuleConstants.Security.Permissions.Create)]
         public async Task<ActionResult<Store>> CreateStore([FromBody] Store store)
         {
-            await storeService.SaveChangesAsync([store]);
+            // The save is keyed by store.Id, so a body Id of an existing store updates that store: require the update right on it
+            var existingStore = string.IsNullOrEmpty(store?.Id) ? null : await storeService.GetNoCloneAsync(store.Id, nameof(StoreResponseGroup.StoreInfo));
+            if (existingStore != null)
+            {
+                var authorizationResult = await authorizationService.AuthorizeAsync(User, existingStore, new StoreAuthorizationRequirement(ModuleConstants.Security.Permissions.Update));
+                if (!authorizationResult.Succeeded)
+                {
+                    return Forbid();
+                }
+            }
+
+            try
+            {
+                await storeService.SaveChangesAsync([store]);
+            }
+            catch (ValidationException ex)
+            {
+                return ValidationErrors(ex);
+            }
+
             return Ok(store);
         }
 
@@ -132,7 +153,15 @@ namespace VirtoCommerce.StoreModule.Web.Controllers.Api
             {
                 return Forbid();
             }
-            await storeService.SaveChangesAsync([store]);
+            try
+            {
+                await storeService.SaveChangesAsync([store]);
+            }
+            catch (ValidationException ex)
+            {
+                return ValidationErrors(ex);
+            }
+
             return NoContent();
         }
 
@@ -244,15 +273,33 @@ namespace VirtoCommerce.StoreModule.Web.Controllers.Api
         [Route("allowed/{userId}")]
         public async Task<ActionResult<Store[]>> GetUserAllowedStores(string userId)
         {
-            var user = await userManager.FindByIdAsync(userId);
-            if (user != null)
+            // Only callers who may read stores; a reader limited to selected stores gets only those stores
+            var authorizationResult = await authorizationService.AuthorizeAsync(User, new StoreSearchCriteria(), new StoreAuthorizationRequirement(ModuleConstants.Security.Permissions.Read));
+            if (!authorizationResult.Succeeded)
             {
-                var storeIds = await storeService.GetUserAllowedStoreIdsAsync(user);
-                var stores = await storeService.GetNoCloneAsync(storeIds, nameof(StoreResponseGroup.StoreInfo));
-                return Ok(stores);
+                return Forbid();
             }
 
-            return NotFound();
+            var user = await userManager.FindByIdAsync(userId);
+            if (user == null)
+            {
+                return NotFound();
+            }
+
+            var storeIds = await storeService.GetUserAllowedStoreIdsAsync(user);
+            var stores = await storeService.GetNoCloneAsync(storeIds, nameof(StoreResponseGroup.StoreInfo));
+
+            var readableStores = new List<Store>();
+            foreach (var store in stores)
+            {
+                authorizationResult = await authorizationService.AuthorizeAsync(User, store, new StoreAuthorizationRequirement(ModuleConstants.Security.Permissions.Read));
+                if (authorizationResult.Succeeded)
+                {
+                    readableStores.Add(store);
+                }
+            }
+
+            return Ok(readableStores.ToArray());
         }
 
         [HttpGet]
@@ -313,9 +360,29 @@ namespace VirtoCommerce.StoreModule.Web.Controllers.Api
                 return Forbid();
             }
 
-            await storeService.SaveChangesAsync([store]);
+            try
+            {
+                await storeService.SaveChangesAsync([store]);
+            }
+            catch (ValidationException ex)
+            {
+                return ValidationErrors(ex);
+            }
 
             return NoContent();
+        }
+
+        /// <summary>
+        /// Returns store validation errors as 400 Bad Request, without exception details
+        /// </summary>
+        protected virtual ActionResult ValidationErrors(ValidationException exception)
+        {
+            foreach (var error in exception.Errors)
+            {
+                ModelState.AddModelError(error.PropertyName, error.ErrorMessage);
+            }
+
+            return BadRequest(ModelState);
         }
     }
 }

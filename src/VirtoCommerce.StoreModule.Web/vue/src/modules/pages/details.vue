@@ -249,7 +249,7 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { StoreModuleClient, StoreState, type Store } from "../../api_client/virtocommerce.store";
 import { api, toOptions, type Option } from "../api";
-import { loadCountries, STATE_OPTIONS, stateLabel, TIME_ZONE_OPTIONS } from "../utils";
+import { isWebUrl, loadCountries, openStoreUrl, STATE_OPTIONS, stateLabel, TIME_ZONE_OPTIONS } from "../utils";
 import { clone } from "../composables";
 import { useStoreWidgets } from "../widgets";
 
@@ -359,8 +359,8 @@ const bladeToolbar = ref<IBladeToolbar[]>([
     title: t("STORES.TOOLBAR.OPEN"),
     icon: "lucide-external-link",
     isVisible: computed(() => !isNew.value),
-    disabled: computed(() => !item.value.url),
-    clickHandler: () => window.open(item.value.url, "_blank"),
+    disabled: computed(() => !isWebUrl(item.value.url)),
+    clickHandler: () => openStoreUrl(item.value.url),
   },
   {
     id: "delete",
