@@ -371,9 +371,8 @@ const bladeToolbar = ref<IBladeToolbar[]>([
     async clickHandler() {
       if (await showConfirmation(t("STORES.ALERTS.DELETE_CONFIRMATION", { name: item.value.name }))) {
         await (await getApiClient()).deleteStore([item.value.id!]);
-        form.setBaseline();
         callParent("reload");
-        await closeSelf();
+        await closeSelf({ force: true });
       }
     },
   },

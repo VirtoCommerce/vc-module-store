@@ -55,9 +55,7 @@
         sortable
       >
         <template #body="{ data: store }">
-          <div class="tw-inline-flex">
-            <VcStatus :variant="stateVariant(store.storeState)">{{ stateLabel(store.storeState) }}</VcStatus>
-          </div>
+          <VcStatus :variant="stateVariant(store.storeState)">{{ stateLabel(store.storeState) }}</VcStatus>
         </template>
       </VcColumn>
     </VcDataTable>

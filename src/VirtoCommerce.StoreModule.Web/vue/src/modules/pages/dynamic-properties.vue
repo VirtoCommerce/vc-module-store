@@ -26,7 +26,7 @@
               v-for="p in adapted"
               :key="p.id + currentLanguage"
               :property="p"
-              :model-value="valueOf(p)"
+              :model-value="getPropertyValue(p, currentLanguage)"
               :options-getter="loadDictionaries"
               :required="!!p.required"
               :multivalue="p.multivalue"
@@ -107,19 +107,8 @@ const adapted = computed<Property[]>(() =>
   })),
 );
 
-// a free-text multivalue (VcMultivalue) labels its chips by `title`; the values carry `value` (as the Catalog plugin does)
-const isFreeMultivalue = (p: Property) => !!p.multivalue && !p.dictionary;
-
-function valueOf(p: Property) {
-  const value = getPropertyValue(p, currentLanguage.value);
-  return isFreeMultivalue(p) && Array.isArray(value) ? value.map((v) => ({ ...(v as object), title: (v as { value?: unknown }).value })) : value;
-}
-
 function onChange(p: Property, ev: unknown) {
   const change = (ev && typeof ev === "object" && "value" in ev ? { ...ev } : { value: ev }) as { value: unknown };
-  if (isFreeMultivalue(p) && Array.isArray(change.value)) {
-    change.value = change.value.map(({ title, ...v }: { title?: unknown; value?: unknown }) => ({ ...v, value: v.value ?? title }));
-  }
   setPropertyValue({ property: p, ...change } as Parameters<typeof setPropertyValue>[0]);
   // back to the platform shape
   const target = properties.value.find((x) => x.id === p.id)!;

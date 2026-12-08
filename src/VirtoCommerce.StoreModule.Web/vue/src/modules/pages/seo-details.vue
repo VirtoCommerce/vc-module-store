@@ -82,8 +82,7 @@ const bladeToolbar = ref<IBladeToolbar[]>([
     disabled: computed(() => !item.value.semanticUrl || !!urlError.value || !form.isModified.value),
     async clickHandler() {
       await callParent("apply", { index: options.value?.index ?? -1, seo: clone(item.value) });
-      form.setBaseline();
-      await closeSelf();
+      await closeSelf({ force: true });
     },
   },
   {
