@@ -201,6 +201,10 @@ public class StoreBasicsSetupPart(
         {
             AddValidationErrors(plan, context.Store);
         }
+        else
+        {
+            AddExistingStoreValidationErrors(plan, context.Store);
+        }
         AddLengthErrors(plan, context.Store);
         Validate(plan, context.Store, basics);
 
@@ -358,14 +362,15 @@ public class StoreBasicsSetupPart(
     // A new store must pass the checks StoreService runs when it saves a store, here before anything is saved.
     protected virtual void AddValidationErrors(McpSetupPartPlan plan, Store store)
     {
-        var errors = new StoreValidator().Validate(store).Errors
-            .Select(x => x.PropertyName == nameof(Store.Id) ? "The store id may hold letters, digits, '_' and '-' only." : x.ErrorMessage)
-            .Distinct();
+        AddStoreValidatorErrors(plan, store, "The store id may hold letters, digits, '_' and '-' only.");
+    }
 
-        foreach (var error in errors)
-        {
-            plan.Errors.Add(error);
-        }
+    // StoreService runs the same checks on every save, so a store whose id they refuse, saved before they existed or
+    // written into the database, can no longer be saved.
+    protected virtual void AddExistingStoreValidationErrors(McpSetupPartPlan plan, Store store)
+    {
+        AddStoreValidatorErrors(plan, store,
+            "The store cannot be saved: its id holds characters other than letters, digits, '_' and '-'. The back office cannot save it either.");
     }
 
     protected virtual async Task<IList<string>> GetPlatformLanguagesAsync()
@@ -629,5 +634,17 @@ public class StoreBasicsSetupPart(
     private static string Join(ICollection<string> values)
     {
         return values.Count == 0 ? "none" : string.Join(", ", values);
+    }
+
+    private static void AddStoreValidatorErrors(McpSetupPartPlan plan, Store store, string idError)
+    {
+        var errors = new StoreValidator().Validate(store).Errors
+            .Select(x => x.PropertyName == nameof(Store.Id) ? idError : x.ErrorMessage)
+            .Distinct();
+
+        foreach (var error in errors)
+        {
+            plan.Errors.Add(error);
+        }
     }
 }

@@ -142,6 +142,24 @@ public class StoreBasicsSetupPartTests
         Assert.Contains(expectedError, plan.Errors);
     }
 
+    // The save checks the id of every store, so a store saved with an id the check refuses, such as by an import, can no
+    // longer be saved, and a new store with such an id is never created: the plan refuses both, each in its own words.
+    [Theory]
+    [InlineData(false, "The store cannot be saved: its id holds characters other than letters, digits, '_' and '-'. The back office cannot save it either.")]
+    [InlineData(true, "The store id may hold letters, digits, '_' and '-' only.")]
+    public async Task PlanAsync_RefusesAStoreIdTheSaveRefuses(bool isNewStore, string expectedError)
+    {
+        //Arrange
+        var store = CreateCompleteStore();
+        store.Id = "b2b store";
+
+        //Act
+        var plan = await CreatePart().PlanAsync(new StoreSetupContext { IsNewStore = isNewStore, Store = store }, new StoreBasicsSection { Email = "eu@example.com" });
+
+        //Assert
+        Assert.Equal([expectedError], plan.Errors);
+    }
+
     // Pricing and the cart compare codes exactly, so each code takes the platform's spelling before it is planned.
     [Fact]
     public async Task PlanAsync_TakesThePlatformsSpellingOfEachCode()

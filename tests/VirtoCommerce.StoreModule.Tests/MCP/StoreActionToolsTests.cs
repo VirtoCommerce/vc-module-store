@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using VirtoCommerce.MCP.Core.Models;
 using VirtoCommerce.MCP.Testing;
+using VirtoCommerce.Platform.Core.Settings;
 using VirtoCommerce.StoreModule.Core.Model;
 using VirtoCommerce.StoreModule.Tests.MCP.StoreSetup;
 using Xunit;
@@ -312,6 +313,56 @@ public class StoreActionToolsTests
         //Assert
         result.EnsureOutcome(McpToolCallOutcome.Failed);
         Assert.Contains("The 'Basics' section is sent twice, in two cases of its name. Send it once.", result.Error);
+    }
+
+    // StoreService checks the id of every store it saves, so a store saved with an id the check refuses, here store B
+    // imported as "b2b store", can no longer be saved: the dry run refuses it, instead of a change that is approved and
+    // then fails. Store A's id passes the check, and the same change is planned for it.
+    [Fact]
+    public async Task ApplyStoreSetup_DryRun_RefusesAStoreWhoseIdTheSaveRefuses()
+    {
+        //Arrange
+        const string invalidId = "b2b store";
+        var data = new StoreToolsTestData();
+        data.Stores.Single(x => x.Id == StoreB).Id = invalidId;
+        await using var harness = CreateHarness(data);
+        var setup = new Dictionary<string, object> { ["basics"] = new { email = "new@example.com" } };
+
+        //Act
+        var refused = await CallAsync(harness, StoreAdministrator(), "apply_store_setup", new { store_id = invalidId, setup, dryRun = true });
+        var planned = await CallAsync(harness, StoreAdministrator(), "apply_store_setup", new { store_id = StoreA, setup, dryRun = true });
+
+        //Assert
+        refused.EnsureOutcome(McpToolCallOutcome.Failed);
+        Assert.Contains("basics: The store cannot be saved: its id holds characters other than letters, digits, '_' and '-'. " +
+            "The back office cannot save it either.", refused.Error);
+        planned.EnsureSucceeded();
+    }
+
+    // Store's own settings have no cron, but another module may register a store-level one. The platform's settings save
+    // refuses a value its settings validator does not take, after the approval: the dry run refuses it first, and plans a
+    // cron the save takes.
+    [Fact]
+    public async Task ApplyStoreSetup_DryRun_RefusesACronThePlatformsSaveRefuses()
+    {
+        //Arrange
+        var syncSchedule = new SettingDescriptor { Name = "Contoso.Sync.Schedule", ModuleId = "Contoso", ValueType = SettingValueType.Cron, DefaultValue = "0 0 * * *" };
+        var data = new StoreToolsTestData();
+        data.StoreSettings.Add(syncSchedule);
+        await using var harness = CreateHarness(data);
+
+        //Act
+        var refused = await CallAsync(harness, StoreAdministrator(), "apply_store_setup", new { store_id = StoreA, setup = Setup("every night"), dryRun = true });
+        var planned = await CallAsync(harness, StoreAdministrator(), "apply_store_setup", new { store_id = StoreA, setup = Setup("0 30 2 * * *"), dryRun = true });
+
+        //Assert
+        refused.EnsureOutcome(McpToolCallOutcome.Failed);
+        Assert.Contains("settings: Setting 'Contoso.Sync.Schedule' takes a cron expression of 5 fields, or 6 with the seconds first, " +
+            "such as '0 0 * * *'.", refused.Error);
+        var fields = planned.EnsureSucceeded().Json.GetProperty("changes").EnumerateArray().Select(x => x.GetProperty("field").GetString());
+        Assert.Equal(["settings: Contoso.Sync.Schedule"], fields);
+
+        Dictionary<string, object> Setup(string cron) => new() { ["settings"] = new { values = new Dictionary<string, object> { [syncSchedule.Name] = cron } } };
     }
 
     // Continuing a failed create changes the store it left, so it takes read and update access to that store, as any

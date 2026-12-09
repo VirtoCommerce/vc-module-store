@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using VirtoCommerce.MCP.Core.Extensions;
 using VirtoCommerce.MCP.Core.Models;
-using VirtoCommerce.Platform.Core.Common;
 using VirtoCommerce.StoreModule.Core.MCP.StoreSetup;
 using VirtoCommerce.StoreModule.MCP.Models;
 
@@ -30,53 +29,25 @@ public class StoreFindingRows(IStoreSetupService setupService)
     {
         ArgumentNullException.ThrowIfNull(finding);
 
-        var row = AbstractTypeFactory<StoreFinding>.TryCreateInstance();
-        CopyFinding(finding, row);
+        var row = finding.CopyAs<StoreFinding>();
         row.Fix = GetFix(finding, partTakesSection, backOfficeLink, inCreate);
         row.BlocksGoLive = blocksGoLive;
 
         return row;
     }
 
-    // Every field of the part's finding: a test sets each one, so a field McpFinding gains is not left behind.
-    protected virtual void CopyFinding(McpFinding finding, StoreFinding row)
-    {
-        row.Id = finding.Id;
-        row.Severity = finding.Severity;
-        row.Title = finding.Title;
-        row.Why = finding.Why;
-        row.Evidence = finding.Evidence;
-        row.Fix = finding.Fix;
-        row.Screen = finding.Screen;
-        row.ManualOnly = finding.ManualOnly;
-        row.Category = finding.Category;
-        row.ObjectType = finding.ObjectType;
-        row.ObjectId = finding.ObjectId;
-        row.ObjectName = finding.ObjectName;
-    }
-
+    // McpFinding.GetFix names no tool for a finding only a person can fix, such as an empty secret.
     protected virtual string GetFix(McpFinding finding, bool partTakesSection, string backOfficeLink, bool inCreate)
     {
-        var fix = new List<string>();
-
-        if (!string.IsNullOrEmpty(finding.Fix))
+        if (!partTakesSection)
         {
-            fix.Add(finding.Fix);
+            return finding.GetFix(null, backOfficeLink);
         }
 
-        // A finding only a person can fix, such as an empty secret, names no tool.
-        if (partTakesSection && !finding.ManualOnly)
-        {
-            fix.Add(inCreate
-                ? $"Send the '{finding.Category}' section in the same create_configured_store call."
-                : $"Tool: apply_store_setup with the '{finding.Category}' section.");
-        }
+        var toolFix = inCreate
+            ? $"Send the '{finding.Category}' section in the same create_configured_store call."
+            : $"Tool: apply_store_setup with the '{finding.Category}' section.";
 
-        if (!string.IsNullOrEmpty(finding.Screen))
-        {
-            fix.Add($"Back office: {finding.Screen.WithLink(backOfficeLink)}.");
-        }
-
-        return string.Join(" ", fix);
+        return finding.GetFix(toolFix, backOfficeLink);
     }
 }
