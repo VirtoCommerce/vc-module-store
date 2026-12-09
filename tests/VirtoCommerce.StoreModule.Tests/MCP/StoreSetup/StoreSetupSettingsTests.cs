@@ -27,6 +27,9 @@ public class StoreSetupSettingsTests
     private static readonly SettingDescriptor _apiKey = StoreToolsTestContext.MapsApiKey;
     private static readonly SettingDescriptor _knownSecret = new() { Name = KnownSecretName, ModuleId = "Contoso", ValueType = SettingValueType.ShortText };
 
+    // Store's own settings have no cron: a store-level setting of that type, as another module may register one.
+    private static readonly SettingDescriptor _syncSchedule = new() { Name = "Contoso.Sync.Schedule", ModuleId = "Contoso", ValueType = SettingValueType.Cron };
+
     // The MCP module's tests hold the rule itself (McpSecretSettings); these show Store applies it, with the names that
     // modules add.
     [Theory]
@@ -257,6 +260,49 @@ public class StoreSetupSettingsTests
         Assert.True(longest);
         Assert.False(tooLong);
         Assert.Equal("Setting 'Stores.Banner' takes at most 512 characters.", error);
+    }
+
+    // The platform's settings save runs its settings validator, which takes a cron of 5 fields, or of 6 with the seconds
+    // first, each field in its range: a value it refuses would fail the save after the approval, so the plan refuses it.
+    // Here: 5 fields; 6 fields; no cron at all; no minute 99; 4 fields; an empty text, which the validator refuses too, so
+    // it does not clear a cron setting without a default as it clears a text setting without one.
+    [Theory]
+    [InlineData("*/15 * * * *", true)]
+    [InlineData("0 30 6 * * MON-FRI", true)]
+    [InlineData("every night", false)]
+    [InlineData("99 * * * *", false)]
+    [InlineData("* * * *", false)]
+    [InlineData("", false)]
+    public void TryConvert_ACronSetting_TakesTheCronsThePlatformsSaveTakes(string cron, bool expected)
+    {
+        //Act
+        var converted = CreateSettings().TryConvert(_syncSchedule, JsonSerializer.SerializeToElement(cron), out var value, out var error);
+
+        //Assert
+        Assert.Equal(expected, converted);
+        Assert.Equal(expected ? cron : null, value);
+        Assert.Equal(expected ? null : "Setting 'Contoso.Sync.Schedule' takes a cron expression of 5 fields, or 6 with the seconds first, such as '0 0 * * *'.", error);
+    }
+
+    // The platform saves a cron in the short text column of 512 characters: a longer one is refused before the approval,
+    // although the validator takes it. Both list Monday again and again.
+    [Fact]
+    public void TryConvert_ACronLongerThanItsColumn_IsRefused()
+    {
+        //Arrange
+        var longest = "30 6 * * " + string.Join(",", Enumerable.Repeat("1", 252));
+        var tooLong = "0 6 * * " + string.Join(",", Enumerable.Repeat("1", 253));
+        var setupSettings = CreateSettings();
+
+        //Act
+        var longestConverted = setupSettings.TryConvert(_syncSchedule, longest, out _, out _);
+        var tooLongConverted = setupSettings.TryConvert(_syncSchedule, tooLong, out _, out var error);
+
+        //Assert
+        Assert.Equal((512, 513), (longest.Length, tooLong.Length));
+        Assert.True(longestConverted);
+        Assert.False(tooLongConverted);
+        Assert.Equal("Setting 'Contoso.Sync.Schedule' takes at most 512 characters.", error);
     }
 
     // The platform saves an empty text, or one of spaces only, as none, and a setting saved as none shows its default: an

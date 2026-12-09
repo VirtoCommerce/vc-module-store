@@ -172,9 +172,7 @@ public class StoreAccess(IStoreService storeService, IStoreSearchService storeSe
     // A permission whose module cannot limit it to stores (no scope type) counts only when it is granted globally.
     public virtual bool IsAllowed(ClaimsPrincipal user, string permission, string scopeType, string storeId)
     {
-        var grant = user.GetMcpPermissionGrant(permission);
-
-        return grant != null && (string.IsNullOrEmpty(scopeType) ? grant.IsGlobal : grant.Allows(scopeType, storeId));
+        return user.IsGranted(permission, scopeType, storeId);
     }
 
     // "Tax provider: 2 findings not shown, 1 blocking going live (needs tax:read)".
