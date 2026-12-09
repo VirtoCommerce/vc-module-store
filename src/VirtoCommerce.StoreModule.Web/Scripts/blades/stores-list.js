@@ -1,6 +1,8 @@
 angular.module('virtoCommerce.storeModule')
-.controller('virtoCommerce.storeModule.storesListController', ['$scope', 'virtoCommerce.storeModule.stores', 'platformWebApp.bladeUtils', 'platformWebApp.authService', 'uiGridConstants', 'platformWebApp.uiGridHelper',
-    function ($scope, stores, bladeUtils, authService, uiGridConstants, uiGridHelper) {
+.controller('virtoCommerce.storeModule.storesListController', [
+    '$scope', 'virtoCommerce.storeModule.stores', 'platformWebApp.bladeUtils', 'platformWebApp.authService',
+    'uiGridConstants', 'platformWebApp.uiGridHelper', 'virtoCommerce.storeModule.storeUrl',
+    function ($scope, stores, bladeUtils, authService, uiGridConstants, uiGridHelper, storeUrl) {
         $scope.uiGridConstants = uiGridConstants;
 
         var blade = $scope.blade;
@@ -44,9 +46,7 @@ angular.module('virtoCommerce.storeModule')
         };
 
         $scope.openStoreInNewWindow = function (data) {
-            if (data.url) {
-                window.open(data.url, '_blank');
-            }
+            storeUrl.openInNewWindow(data.url);
         };
 
         function openBladeNew() {

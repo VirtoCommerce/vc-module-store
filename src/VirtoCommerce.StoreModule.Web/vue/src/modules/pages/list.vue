@@ -78,7 +78,7 @@ import { VcBlade, VcColumn, VcDataTable, VcStatus } from "@vc-shell/framework/ui
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { StoreModuleClient, StoreState, type Store } from "../../api_client/virtocommerce.store";
-import { stateLabel, stateVariant } from "../utils";
+import { isWebUrl, openStoreUrl, stateLabel, stateVariant } from "../utils";
 
 defineBlade({
   url: "/stores",
@@ -151,8 +151,8 @@ const rowActions = (store: Store) => [
     type: "info" as const,
     title: t("STORES.PAGES.LIST.ACTIONS.OPEN"),
     icon: "lucide-external-link",
-    hidden: !store.url,
-    clickHandler: () => window.open(store.url, "_blank"),
+    hidden: !isWebUrl(store.url),
+    clickHandler: () => openStoreUrl(store.url),
   },
 ];
 
