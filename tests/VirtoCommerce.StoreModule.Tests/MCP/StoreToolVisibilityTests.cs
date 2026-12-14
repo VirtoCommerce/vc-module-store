@@ -30,7 +30,7 @@ public class StoreToolVisibilityTests
         await using var harness = CreateHarness();
 
         //Act
-        var visible = harness.GetVisibleToolNames(StoreAdministrator());
+        var visible = harness.GetVisibleToolNames(StoreAdministrator(harness));
 
         //Assert
         Assert.Equal(_storeTools, visible);

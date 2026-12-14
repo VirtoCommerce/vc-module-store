@@ -98,15 +98,19 @@ A change that waits meets the store as it is when it is approved. The approver s
 
 ### The role
 
-A store administrator who works through an AI agent needs these permissions (Security > Roles):
+**Store administrator** sets stores up and runs them through an AI agent: creates a configured store, checks whether a store is ready to open, changes its setup and settings, and opens or closes it. The MCP module's **Agent setup** screen (Configuration → AI agents (MCP) in the Admin Shell) creates the role with one action and shows what it opens on your platform.
+
+Store declares these permissions of the role (`StoreAdministratorRoleDeclaration`):
 
 ```json
-["store:access", "store:read", "store:create", "store:update", "catalog:read", "catalog:create", "catalog:update", "catalog:BrowseFilters:Read", "catalog:BrowseFilters:Update", "pricing:read", "inventory:fulfillment:read", "payment:read", "payment:update", "shipping:read", "shipping:update", "tax:read", "tax:update", "platform:setting:read", "mcp:audit:read"]
+["store:access", "store:read", "store:create", "store:update", "platform:setting:read", "mcp:audit:read"]
 ```
+
+The modules that plug a part into a store's setup add the part's permissions to the role, so it holds those of the installed modules only. With Catalog, Payment, Shipping, Tax, Pricing and Inventory installed, they are the `catalog`, `payment`, `shipping`, `tax`, `pricing` and `inventory` permissions below.
 
 `store:read`, `store:create` and `store:update` open the tools above; the `catalog`, `payment`, `shipping` and `tax` ones open those parts of a store's setup (the catalog part gives a new store a new catalog or an existing one, and later renames a store's catalog or switches the store to another catalog); `catalog:BrowseFilters:Read` and `catalog:BrowseFilters:Update` show and change the store's filters, Catalog's `filtering` part; `pricing:read` and `inventory:fulfillment:read` show the findings of Pricing's and Inventory's parts, and the fulfillment centers among the choices. Without them, those findings are counted as not shown, and they still keep the store from opening. Payment's part takes `payment:read` and `payment:update` since Payment 3.1016.0; before, it took the store's permissions. Pricing's and the filters' permissions count only when granted globally. `platform:setting:read` opens the MCP module's `search_settings` and `explain_setting`, which explain the settings of the whole platform; `store:access` and `mcp:audit:read` open the **Stores** screen the answers link to and the **Agent audit log**.
 
-Limit `store:read` and `store:update` to some stores to let the agent work with those stores only. `store:create` cannot be limited to stores: a store that does not exist yet is in no store's scope. The approver needs `mcp:approve` and the same permissions, because an approved change runs as the approver.
+A role that Agent setup creates holds its permissions for every store. Limit `store:read` and `store:update` to some stores in Security > Roles to let the agent work with those stores only. `store:create` cannot be limited to stores: a store that does not exist yet is in no store's scope. An approver holds the MCP module's **Agent approver** role together with this one, because an approved change runs as the approver.
 
 ### An example routine: launching a new store
 
