@@ -1,7 +1,5 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
-using VirtoCommerce.MCP.Core.Models;
 using VirtoCommerce.MCP.Core.Roles;
 using VirtoCommerce.StoreModule.Core.MCP;
 using VirtoCommerce.StoreModule.Core.MCP.StoreSetup;
@@ -18,17 +16,9 @@ public class StoreSetupRoleSource(IStoreSetupService setupService) : IMcpRoleSou
         return setupService.GetParts().Select(part => new McpRoleAddition
         {
             RoleId = StoreAdministratorRole.Id,
-            Permissions = GetPermissionNames(part.Permissions)
+            Permissions = (part.Permissions?.GetPermissionNames() ?? [])
                 .Select(name => new McpRolePermission { Name = name, Reason = $"{part.Title}: a part of a store's setup." })
                 .ToList(),
         });
-    }
-
-    // Reading the part, changing it, and setting it up on a new store.
-    protected virtual IEnumerable<string> GetPermissionNames(McpSetupPermissions permissions)
-    {
-        return new[] { permissions?.Read, permissions?.Update, permissions?.Create }
-            .Where(x => !string.IsNullOrEmpty(x))
-            .Distinct(StringComparer.OrdinalIgnoreCase);
     }
 }
