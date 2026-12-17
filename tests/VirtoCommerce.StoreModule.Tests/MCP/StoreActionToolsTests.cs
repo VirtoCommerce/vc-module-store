@@ -25,7 +25,7 @@ public class StoreActionToolsTests
         await using var harness = CreateHarness(data);
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "create_configured_store", new { store_id = NewStoreId, setup = CompleteSetup(), dryRun = true });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "create_configured_store", new { store_id = NewStoreId, setup = CompleteSetup(), dryRun = true });
 
         //Assert
         var json = result.EnsureSucceeded().Json;
@@ -45,7 +45,7 @@ public class StoreActionToolsTests
         await using var harness = CreateHarness(data);
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "create_configured_store", new { store_id = NewStoreId, setup = CompleteSetup() });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "create_configured_store", new { store_id = NewStoreId, setup = CompleteSetup() });
 
         //Assert
         result.EnsureOutcome(McpToolCallOutcome.PendingApproval);
@@ -64,7 +64,7 @@ public class StoreActionToolsTests
         setup["shipping"] = new { methods = new[] { "FixedRate" } };
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "create_configured_store", new { store_id = NewStoreId, setup }, approved: true);
+        var result = await CallAsync(harness, StoreAdministrator(harness), "create_configured_store", new { store_id = NewStoreId, setup }, approved: true);
 
         //Assert
         var json = result.EnsureSucceeded().Json;
@@ -88,7 +88,7 @@ public class StoreActionToolsTests
         var setup = new Dictionary<string, object> { ["basics"] = new { name = "EU store" }, ["catalog"] = new { name = "EU catalog" } };
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "create_configured_store", new { store_id = NewStoreId, setup, dryRun = true });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "create_configured_store", new { store_id = NewStoreId, setup, dryRun = true });
 
         //Assert
         var warnings = GetWarnings(result.EnsureSucceeded());
@@ -104,7 +104,7 @@ public class StoreActionToolsTests
         var setup = new Dictionary<string, object> { ["basics"] = new { name = "EU store" }, ["catalog"] = new { name = "EU catalog" } };
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "create_configured_store", new { store_id = NewStoreId, setup, dryRun = true });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "create_configured_store", new { store_id = NewStoreId, setup, dryRun = true });
 
         //Assert
         var row = Assert.Single(result.EnsureSucceeded().Json.GetProperty("missing_after").EnumerateArray(), x => x.GetProperty("id").GetString() == "basics-no-language");
@@ -122,7 +122,7 @@ public class StoreActionToolsTests
         var setup = new Dictionary<string, object> { ["basics"] = new { name = "EU store" } };
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "create_configured_store", new { store_id = NewStoreId, setup, dryRun = true });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "create_configured_store", new { store_id = NewStoreId, setup, dryRun = true });
 
         //Assert
         result.EnsureOutcome(McpToolCallOutcome.Failed);
@@ -138,7 +138,7 @@ public class StoreActionToolsTests
         var setup = new Dictionary<string, object> { ["basics"] = new { email = "eu@example.com" } };
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "create_configured_store", new { store_id = NewStoreId, setup });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "create_configured_store", new { store_id = NewStoreId, setup });
 
         //Assert
         result.EnsureOutcome(McpToolCallOutcome.Failed);
@@ -154,7 +154,7 @@ public class StoreActionToolsTests
         var setup = new Dictionary<string, object> { ["basics"] = new { name = "EU store", catalog = "catalog-eu" } };
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "create_configured_store", new { store_id = NewStoreId, setup, dryRun = true });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "create_configured_store", new { store_id = NewStoreId, setup, dryRun = true });
 
         //Assert
         result.EnsureOutcome(McpToolCallOutcome.Failed);
@@ -198,9 +198,9 @@ public class StoreActionToolsTests
         var arguments = new { store_id = StoreA, setup = new Dictionary<string, object> { ["basics"] = new { name = "Store A", email = "new@example.com" } }, dryRun = true };
 
         //Act
-        var madeByHand = await CallAsync(harness, StoreAdministrator(), "create_configured_store", arguments);
+        var madeByHand = await CallAsync(harness, StoreAdministrator(harness), "create_configured_store", arguments);
         data.PendingChanges.Add(CreateChange("change-1", StoreA, McpPendingChangeStatus.Failed, minutesAgo: 5));
-        var leftByAFailedCreate = await CallAsync(harness, StoreAdministrator(), "create_configured_store", arguments);
+        var leftByAFailedCreate = await CallAsync(harness, StoreAdministrator(harness), "create_configured_store", arguments);
 
         //Assert
         madeByHand.EnsureOutcome(McpToolCallOutcome.Failed);
@@ -227,7 +227,7 @@ public class StoreActionToolsTests
         var setup = new Dictionary<string, object> { ["basics"] = new { email = "new@example.com" } };
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "create_configured_store", new { store_id = storeId, setup, dryRun = true });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "create_configured_store", new { store_id = storeId, setup, dryRun = true });
 
         //Assert
         result.EnsureOutcome(McpToolCallOutcome.Failed);
@@ -247,7 +247,7 @@ public class StoreActionToolsTests
         var setup = new Dictionary<string, object> { ["basics"] = new { email = "new@example.com" } };
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "create_configured_store", new { store_id = StoreA, setup, dryRun = true });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "create_configured_store", new { store_id = StoreA, setup, dryRun = true });
 
         //Assert
         Assert.Contains(GetWarnings(result.EnsureSucceeded()), x => x.Contains("failed change change-1"));
@@ -308,7 +308,7 @@ public class StoreActionToolsTests
         var setup = new Dictionary<string, object> { ["basics"] = new { name = "One name" }, ["Basics"] = new { name = "Another name" } };
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "apply_store_setup", new { store_id = StoreA, setup, dryRun = true });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "apply_store_setup", new { store_id = StoreA, setup, dryRun = true });
 
         //Assert
         result.EnsureOutcome(McpToolCallOutcome.Failed);
@@ -329,8 +329,8 @@ public class StoreActionToolsTests
         var setup = new Dictionary<string, object> { ["basics"] = new { email = "new@example.com" } };
 
         //Act
-        var refused = await CallAsync(harness, StoreAdministrator(), "apply_store_setup", new { store_id = invalidId, setup, dryRun = true });
-        var planned = await CallAsync(harness, StoreAdministrator(), "apply_store_setup", new { store_id = StoreA, setup, dryRun = true });
+        var refused = await CallAsync(harness, StoreAdministrator(harness), "apply_store_setup", new { store_id = invalidId, setup, dryRun = true });
+        var planned = await CallAsync(harness, StoreAdministrator(harness), "apply_store_setup", new { store_id = StoreA, setup, dryRun = true });
 
         //Assert
         refused.EnsureOutcome(McpToolCallOutcome.Failed);
@@ -352,8 +352,8 @@ public class StoreActionToolsTests
         await using var harness = CreateHarness(data);
 
         //Act
-        var refused = await CallAsync(harness, StoreAdministrator(), "apply_store_setup", new { store_id = StoreA, setup = Setup("every night"), dryRun = true });
-        var planned = await CallAsync(harness, StoreAdministrator(), "apply_store_setup", new { store_id = StoreA, setup = Setup("0 30 2 * * *"), dryRun = true });
+        var refused = await CallAsync(harness, StoreAdministrator(harness), "apply_store_setup", new { store_id = StoreA, setup = Setup("every night"), dryRun = true });
+        var planned = await CallAsync(harness, StoreAdministrator(harness), "apply_store_setup", new { store_id = StoreA, setup = Setup("0 30 2 * * *"), dryRun = true });
 
         //Assert
         refused.EnsureOutcome(McpToolCallOutcome.Failed);
@@ -482,7 +482,7 @@ public class StoreActionToolsTests
         var setup = new Dictionary<string, object> { ["basics"] = new { name = "Store A" } };
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "apply_store_setup", new { store_id = StoreA, setup });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "apply_store_setup", new { store_id = StoreA, setup });
 
         //Assert
         result.EnsureOutcome(McpToolCallOutcome.Failed);
@@ -505,7 +505,7 @@ public class StoreActionToolsTests
         };
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "apply_store_setup", new { store_id = StoreA, setup }, approved: true);
+        var result = await CallAsync(harness, StoreAdministrator(harness), "apply_store_setup", new { store_id = StoreA, setup }, approved: true);
 
         //Assert
         result.EnsureOutcome(McpToolCallOutcome.Failed);
@@ -555,7 +555,7 @@ public class StoreActionToolsTests
         await using var harness = CreateHarness(data);
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "open_store", new { store_id = StoreA });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "open_store", new { store_id = StoreA });
 
         //Assert
         result.EnsureOutcome(McpToolCallOutcome.Failed);
@@ -573,7 +573,7 @@ public class StoreActionToolsTests
         await using var harness = CreateHarness(data, catalog);
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "open_store", new { store_id = StoreA });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "open_store", new { store_id = StoreA });
 
         //Assert
         result.EnsureOutcome(McpToolCallOutcome.Failed);
@@ -681,9 +681,9 @@ public class StoreActionToolsTests
         await using var harness = CreateHarness(data);
 
         //Act
-        var pending = await CallAsync(harness, StoreAdministrator(), "open_store", new { store_id = StoreA });
+        var pending = await CallAsync(harness, StoreAdministrator(harness), "open_store", new { store_id = StoreA });
         var stateWhilePending = data.Stores.Single(x => x.Id == StoreA).StoreState;
-        var approved = await CallAsync(harness, StoreAdministrator(), "open_store", new { store_id = StoreA }, approved: true);
+        var approved = await CallAsync(harness, StoreAdministrator(harness), "open_store", new { store_id = StoreA }, approved: true);
 
         //Assert
         pending.EnsureOutcome(McpToolCallOutcome.PendingApproval);
@@ -700,7 +700,7 @@ public class StoreActionToolsTests
         await using var harness = CreateHarness(data);
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "close_store", new { store_id = StoreB, reason = "Stock count" }, approved: true);
+        var result = await CallAsync(harness, StoreAdministrator(harness), "close_store", new { store_id = StoreB, reason = "Stock count" }, approved: true);
 
         //Assert
         Assert.Contains("Reason: Stock count", GetWarnings(result.EnsureSucceeded()));
@@ -716,7 +716,7 @@ public class StoreActionToolsTests
         await using var harness = CreateHarness();
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), toolName, new { store_id = storeId });
+        var result = await CallAsync(harness, StoreAdministrator(harness), toolName, new { store_id = storeId });
 
         //Assert
         result.EnsureOutcome(McpToolCallOutcome.Failed);
@@ -738,7 +738,7 @@ public class StoreActionToolsTests
         setup["basics"] = new { name = "shop", default_language = "en-US", languages = new[] { "en-US" }, default_currency = "USD", currencies = new[] { "USD" } };
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "create_configured_store", new { store_id = NewStoreId, setup, dryRun = true });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "create_configured_store", new { store_id = NewStoreId, setup, dryRun = true });
 
         //Assert
         Assert.Contains("Another store is already named 'shop'.", GetWarnings(result.EnsureSucceeded()));
@@ -755,8 +755,8 @@ public class StoreActionToolsTests
         await using var harness = CreateHarness(data);
 
         //Act
-        var renamed = await CallAsync(harness, StoreAdministrator(), "apply_store_setup", new { store_id = StoreA, setup = new { basics = new { name = "Store B" } }, dryRun = true });
-        var unchanged = await CallAsync(harness, StoreAdministrator(), "apply_store_setup", new { store_id = StoreA, setup = new { basics = new { name = "Store A", email = "new@example.com" } }, dryRun = true });
+        var renamed = await CallAsync(harness, StoreAdministrator(harness), "apply_store_setup", new { store_id = StoreA, setup = new { basics = new { name = "Store B" } }, dryRun = true });
+        var unchanged = await CallAsync(harness, StoreAdministrator(harness), "apply_store_setup", new { store_id = StoreA, setup = new { basics = new { name = "Store A", email = "new@example.com" } }, dryRun = true });
 
         //Assert
         Assert.Contains("Another store is already named 'Store B'.", GetWarnings(renamed.EnsureSucceeded()));
@@ -772,7 +772,7 @@ public class StoreActionToolsTests
         await using var harness = CreateHarness();
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "apply_store_setup", new { store_id = StoreA, setup = new { basics = new { name = "" } }, dryRun = true });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "apply_store_setup", new { store_id = StoreA, setup = new { basics = new { name = "" } }, dryRun = true });
 
         //Assert
         Assert.Equal(McpToolCallOutcome.Failed, result.Outcome);
@@ -790,8 +790,8 @@ public class StoreActionToolsTests
         var setup = new { basics = new { email = "new@example.com" } };
 
         //Act
-        var dryRun = await CallAsync(harness, StoreAdministrator(), "apply_store_setup", new { store_id = StoreA, setup, dryRun = true });
-        var applied = await CallAsync(harness, StoreAdministrator(), "apply_store_setup", new { store_id = StoreA, setup }, approved: true);
+        var dryRun = await CallAsync(harness, StoreAdministrator(harness), "apply_store_setup", new { store_id = StoreA, setup, dryRun = true });
+        var applied = await CallAsync(harness, StoreAdministrator(harness), "apply_store_setup", new { store_id = StoreA, setup }, approved: true);
 
         //Assert
         Assert.Contains(dryRun.EnsureSucceeded().Json.GetProperty("missing_after").EnumerateArray(), x => x.GetProperty("id").GetString() == "audit-gap");
@@ -815,7 +815,7 @@ public class StoreActionToolsTests
         var setup = new Dictionary<string, object> { ["basics"] = new { name = "Store A", email = "new@example.com" } };
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "create_configured_store", new { store_id = StoreA, setup, dryRun = true });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "create_configured_store", new { store_id = StoreA, setup, dryRun = true });
 
         //Assert
         result.EnsureOutcome(McpToolCallOutcome.Failed);
@@ -830,7 +830,7 @@ public class StoreActionToolsTests
         await using var harness = CreateHarness();
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "apply_store_setup", new { store_id = StoreA, setup = new { basics = new { name = "Store A renamed" } }, dryRun = true });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "apply_store_setup", new { store_id = StoreA, setup = new { basics = new { name = "Store A renamed" } }, dryRun = true });
 
         //Assert
         var json = result.EnsureSucceeded().Json;

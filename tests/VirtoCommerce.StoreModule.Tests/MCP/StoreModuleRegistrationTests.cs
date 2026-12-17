@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -5,8 +6,11 @@ using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Server;
 using VirtoCommerce.MCP.Core;
 using VirtoCommerce.MCP.Core.Extensions;
+using VirtoCommerce.MCP.Core.Roles;
+using VirtoCommerce.StoreModule.Core.MCP;
 using VirtoCommerce.StoreModule.Core.MCP.StoreSetup;
 using VirtoCommerce.StoreModule.Data.MCP.StoreSetup;
+using VirtoCommerce.StoreModule.MCP.Services;
 using Xunit;
 
 namespace VirtoCommerce.StoreModule.Tests.MCP;
@@ -34,6 +38,26 @@ public class StoreModuleRegistrationTests
 
         Assert.Equal(expectedToolCount, tools.Count);
         Assert.Equal(mcpInstalled, tools.Contains("get_store_readiness_report"));
+    }
+
+    // The role goes with the tools: without the MCP module Store declares no role and no source of one.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Initialize_DeclaresTheStoreAdministratorRole_OnlyWithTheMcpModule(bool mcpInstalled)
+    {
+        //Arrange
+        var services = new ServiceCollection();
+        services.AddLogging();
+
+        //Act
+        StoreToolsTestContext.CreateModule(mcpInstalled).Initialize(services);
+
+        //Assert
+        string[] expectedRoles = mcpInstalled ? [StoreAdministratorRole.Id] : [];
+        Type[] expectedSources = mcpInstalled ? [typeof(StoreSetupRoleSource)] : [];
+        Assert.Equal(expectedRoles, services.Where(x => x.ServiceType == typeof(McpRole)).Select(x => ((McpRole)x.ImplementationInstance).Id));
+        Assert.Equal(expectedSources, services.Where(x => x.ServiceType == typeof(IMcpRoleSource)).Select(x => x.ImplementationType));
     }
 
     // Another module's part uses Store's setup services whether the MCP module is installed or not, so Store registers

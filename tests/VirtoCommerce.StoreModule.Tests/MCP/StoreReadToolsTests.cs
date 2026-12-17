@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using VirtoCommerce.MCP.Core.Models;
 using VirtoCommerce.MCP.Testing;
 using VirtoCommerce.Platform.Core.Settings;
+using VirtoCommerce.StoreModule.MCP.Roles;
 using VirtoCommerce.StoreModule.Tests.MCP.StoreSetup;
 using Xunit;
 using static VirtoCommerce.StoreModule.Tests.MCP.StoreToolsTestContext;
@@ -21,7 +22,7 @@ public class StoreReadToolsTests
 
         //Act
         var mine = await CallAsync(harness, StoreAAdministrator(), "list_stores");
-        var all = await CallAsync(harness, StoreAdministrator(), "list_stores");
+        var all = await CallAsync(harness, StoreAdministrator(harness), "list_stores");
 
         //Assert
         Assert.Equal([StoreA], GetStoreIds(mine.EnsureSucceeded().Json.GetProperty("items")));
@@ -54,7 +55,7 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness(data);
 
         //Act
-        var json = (await CallAsync(harness, StoreAdministrator(), "list_stores")).EnsureSucceeded().Json;
+        var json = (await CallAsync(harness, StoreAdministrator(harness), "list_stores")).EnsureSucceeded().Json;
 
         //Assert
         var storeA = json.GetProperty("items").EnumerateArray().Single(x => x.GetProperty("store_id").GetString() == StoreA);
@@ -106,7 +107,7 @@ public class StoreReadToolsTests
 
         //Act
         var ofOneStore = await CallAsync(harness, StoreAAdministrator(), "get_store", new { store_id = "no-such-store" });
-        var ofEveryStore = await CallAsync(harness, StoreAdministrator(), "get_store", new { store_id = "no-such-store" });
+        var ofEveryStore = await CallAsync(harness, StoreAdministrator(harness), "get_store", new { store_id = "no-such-store" });
 
         //Assert
         ofOneStore.EnsureOutcome(McpToolCallOutcome.Forbidden);
@@ -128,7 +129,7 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness(data);
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "get_store", new { store_id = StoreA });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "get_store", new { store_id = StoreA });
 
         //Assert
         var json = result.EnsureSucceeded().Json;
@@ -166,7 +167,7 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness(new TestStatePart("shipping", new McpSetupPermissions()));
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "get_store", new { store_id = StoreA });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "get_store", new { store_id = StoreA });
 
         //Assert
         Assert.Equal("Not shown: its module names no permission to read it.", result.EnsureSucceeded().Json.GetProperty("parts").GetProperty("shipping").GetString());
@@ -198,7 +199,7 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness(catalog);
 
         //Act
-        var report = await CallAsync(harness, StoreAdministrator(), "get_store_readiness_report", new { store_id = StoreA });
+        var report = await CallAsync(harness, StoreAdministrator(harness), "get_store_readiness_report", new { store_id = StoreA });
 
         //Assert
         var json = report.EnsureSucceeded().Json;
@@ -223,7 +224,7 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness();
 
         //Act
-        var report = await CallAsync(harness, StoreAdministrator(), "get_store_readiness_report", new { store_id = StoreA, currency = "EUR" });
+        var report = await CallAsync(harness, StoreAdministrator(harness), "get_store_readiness_report", new { store_id = StoreA, currency = "EUR" });
 
         //Assert
         var json = report.EnsureSucceeded().Json;
@@ -236,13 +237,13 @@ public class StoreReadToolsTests
         Assert.Equal("Nothing blocks going live, but customers cannot check out with this currency or country: fix its critical findings, then check again.",
             json.GetProperty("next_step").GetString());
 
-        var withStoreCurrency = (await CallAsync(harness, StoreAdministrator(), "get_store_readiness_report", new { store_id = StoreA, currency = "USD" })).EnsureSucceeded().Json;
+        var withStoreCurrency = (await CallAsync(harness, StoreAdministrator(harness), "get_store_readiness_report", new { store_id = StoreA, currency = "USD" })).EnsureSucceeded().Json;
         Assert.True(withStoreCurrency.GetProperty("ready_to_open").GetBoolean());
         Assert.True(withStoreCurrency.GetProperty("can_check_out").GetBoolean());
         Assert.Empty(withStoreCurrency.GetProperty("findings").EnumerateArray());
         Assert.Equal("Nothing blocks going live: open_store opens the store after approval.", withStoreCurrency.GetProperty("next_step").GetString());
 
-        var withoutCurrency = (await CallAsync(harness, StoreAdministrator(), "get_store_readiness_report", new { store_id = StoreA })).EnsureSucceeded().Json;
+        var withoutCurrency = (await CallAsync(harness, StoreAdministrator(harness), "get_store_readiness_report", new { store_id = StoreA })).EnsureSucceeded().Json;
         Assert.False(withoutCurrency.TryGetProperty("can_check_out", out _));
     }
 
@@ -255,7 +256,7 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness(catalog);
 
         //Act
-        var report = await CallAsync(harness, StoreAdministrator(), "get_store_readiness_report", new { store_id = StoreA, currency = "EUR" });
+        var report = await CallAsync(harness, StoreAdministrator(harness), "get_store_readiness_report", new { store_id = StoreA, currency = "EUR" });
 
         //Assert
         var json = report.EnsureSucceeded().Json;
@@ -274,7 +275,7 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness();
 
         //Act
-        var report = await CallAsync(harness, StoreAdministrator(), "get_store_readiness_report", new { store_id = StoreA, currency = " eur " });
+        var report = await CallAsync(harness, StoreAdministrator(harness), "get_store_readiness_report", new { store_id = StoreA, currency = " eur " });
 
         //Assert
         var finding = Assert.Single(report.EnsureSucceeded().Json.GetProperty("findings").EnumerateArray());
@@ -288,7 +289,7 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness();
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "get_store_settings", new { store_id = StoreA });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "get_store_settings", new { store_id = StoreA });
 
         //Assert
         var json = result.EnsureSucceeded().Json;
@@ -307,8 +308,8 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness();
 
         //Act
-        var bothWords = await CallAsync(harness, StoreAdministrator(), "get_store_settings", new { store_id = StoreA, keyword = "calculation tax" });
-        var oneWordMissing = await CallAsync(harness, StoreAdministrator(), "get_store_settings", new { store_id = StoreA, keyword = "tax shipping" });
+        var bothWords = await CallAsync(harness, StoreAdministrator(harness), "get_store_settings", new { store_id = StoreA, keyword = "calculation tax" });
+        var oneWordMissing = await CallAsync(harness, StoreAdministrator(harness), "get_store_settings", new { store_id = StoreA, keyword = "tax shipping" });
 
         //Assert
         Assert.Equal([TaxCalculation.Name], GetSettingNames(bothWords));
@@ -322,8 +323,8 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness();
 
         //Act
-        var unknown = await CallAsync(harness, StoreAdministrator(), "get_store_settings", new { store_id = StoreA, module_id = "VirtoCommerce.Stores" });
-        var anyCase = await CallAsync(harness, StoreAdministrator(), "get_store_settings", new { store_id = StoreA, module_id = " virtocommerce.store " });
+        var unknown = await CallAsync(harness, StoreAdministrator(harness), "get_store_settings", new { store_id = StoreA, module_id = "VirtoCommerce.Stores" });
+        var anyCase = await CallAsync(harness, StoreAdministrator(harness), "get_store_settings", new { store_id = StoreA, module_id = " virtocommerce.store " });
 
         //Assert
         unknown.EnsureOutcome(McpToolCallOutcome.Failed);
@@ -339,7 +340,7 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness();
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "get_store_settings", new { store_id = StoreA });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "get_store_settings", new { store_id = StoreA });
 
         //Assert
         Assert.Equal("Secrets are not listed. A person enters them in the back office: Stores > Store A > Settings (https://admin.example.com/#!/workspace/store).",
@@ -353,7 +354,7 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness();
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "compare_store_settings", new { store_id = StoreA, other_store_id = StoreB });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "compare_store_settings", new { store_id = StoreA, other_store_id = StoreB });
 
         //Assert
         var difference = Assert.Single(result.EnsureSucceeded().Json.GetProperty("differences").GetProperty("items").EnumerateArray());
@@ -373,7 +374,7 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness(data);
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "compare_store_settings", new { store_id = StoreA, other_store_id = StoreB });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "compare_store_settings", new { store_id = StoreA, other_store_id = StoreB });
 
         //Assert
         Assert.Empty(result.EnsureSucceeded().Json.GetProperty("differences").GetProperty("items").EnumerateArray());
@@ -392,9 +393,9 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness(data);
 
         //Act
-        var withStoreB = await CallAsync(harness, StoreAdministrator(), "compare_store_settings", new { store_id = StoreA, other_store_id = StoreB });
-        var withDefaults = await CallAsync(harness, StoreAdministrator(), "compare_store_settings", new { store_id = StoreA });
-        var ofStoreB = await CallAsync(harness, StoreAdministrator(), "compare_store_settings", new { store_id = StoreB, other_store_id = StoreA });
+        var withStoreB = await CallAsync(harness, StoreAdministrator(harness), "compare_store_settings", new { store_id = StoreA, other_store_id = StoreB });
+        var withDefaults = await CallAsync(harness, StoreAdministrator(harness), "compare_store_settings", new { store_id = StoreA });
+        var ofStoreB = await CallAsync(harness, StoreAdministrator(harness), "compare_store_settings", new { store_id = StoreB, other_store_id = StoreA });
 
         //Assert
         Assert.Equal(("Hello", JsonValueKind.Null), GetGreetingValues(withStoreB));
@@ -420,7 +421,7 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness();
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "get_store_settings", new { store_id = StoreA });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "get_store_settings", new { store_id = StoreA });
 
         //Assert
         Assert.Equal("apply_store_setup with the 'settings' section changes the settings whose is_changeable is true. The others, " +
@@ -434,7 +435,7 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness(new TestSectionPart("shipping"));
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "get_store_setup_options");
+        var result = await CallAsync(harness, StoreAdministrator(harness), "get_store_setup_options");
 
         //Assert
         var parts = result.EnsureSucceeded().Json.GetProperty("parts").EnumerateArray().ToDictionary(x => x.GetProperty("name").GetString());
@@ -468,7 +469,7 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness();
 
         //Act
-        var json = (await CallAsync(harness, StoreAdministrator(), "get_store_setup_options")).EnsureSucceeded().Json;
+        var json = (await CallAsync(harness, StoreAdministrator(harness), "get_store_setup_options")).EnsureSucceeded().Json;
 
         //Assert
         const string nullRule = "null returns a setting to its default, or clears a setting that has allowed values but no default, and a setting " +
@@ -485,7 +486,7 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness();
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "get_store_overview");
+        var result = await CallAsync(harness, StoreAdministrator(harness), "get_store_overview");
 
         //Assert
         var json = result.EnsureSucceeded().Json;
@@ -524,7 +525,7 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness(notes);
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "get_store_overview");
+        var result = await CallAsync(harness, StoreAdministrator(harness), "get_store_overview");
 
         //Assert
         var storeA = result.EnsureSucceeded().Json.GetProperty("stores").EnumerateArray().Single(x => x.GetProperty("store_id").GetString() == StoreA);
@@ -539,7 +540,7 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness(notes);
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "get_store", new { store_id = StoreA });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "get_store", new { store_id = StoreA });
 
         //Assert
         var topFindings = result.EnsureSucceeded().Json.GetProperty("readiness").GetProperty("top_findings");
@@ -554,8 +555,8 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness(catalog);
 
         //Act
-        var overview = await CallAsync(harness, StoreAdministrator(), "get_store_overview");
-        var store = await CallAsync(harness, StoreAdministrator(), "get_store", new { store_id = StoreA });
+        var overview = await CallAsync(harness, StoreAdministrator(harness), "get_store_overview");
+        var store = await CallAsync(harness, StoreAdministrator(harness), "get_store", new { store_id = StoreA });
 
         //Assert
         var storeA = overview.EnsureSucceeded().Json.GetProperty("stores").EnumerateArray().Single(x => x.GetProperty("store_id").GetString() == StoreA);
@@ -657,7 +658,7 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness(notes);
 
         //Act
-        var report = await CallAsync(harness, StoreAdministrator(), "get_store_readiness_report", new { store_id = StoreA });
+        var report = await CallAsync(harness, StoreAdministrator(harness), "get_store_readiness_report", new { store_id = StoreA });
 
         //Assert
         var ids = report.EnsureSucceeded().Json.GetProperty("findings").EnumerateArray().Select(x => x.GetProperty("id").GetString());
@@ -672,7 +673,7 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness(catalog);
 
         //Act
-        var report = await CallAsync(harness, StoreAdministrator(), "get_store_readiness_report", new { store_id = StoreA });
+        var report = await CallAsync(harness, StoreAdministrator(harness), "get_store_readiness_report", new { store_id = StoreA });
 
         //Assert
         var finding = Assert.Single(report.EnsureSucceeded().Json.GetProperty("findings").EnumerateArray());
@@ -686,9 +687,9 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness();
 
         //Act
-        var open = (await CallAsync(harness, StoreAdministrator(), "list_stores", new { state = "open" })).EnsureSucceeded().Json;
-        var first = (await CallAsync(harness, StoreAdministrator(), "list_stores", new { take = 1 })).EnsureSucceeded().Json;
-        var second = (await CallAsync(harness, StoreAdministrator(), "list_stores", new { skip = first.GetProperty("next_skip").GetInt32(), take = 1 })).EnsureSucceeded().Json;
+        var open = (await CallAsync(harness, StoreAdministrator(harness), "list_stores", new { state = "open" })).EnsureSucceeded().Json;
+        var first = (await CallAsync(harness, StoreAdministrator(harness), "list_stores", new { take = 1 })).EnsureSucceeded().Json;
+        var second = (await CallAsync(harness, StoreAdministrator(harness), "list_stores", new { skip = first.GetProperty("next_skip").GetInt32(), take = 1 })).EnsureSucceeded().Json;
 
         //Assert
         Assert.Equal([StoreB], GetStoreIds(open.GetProperty("items")));
@@ -708,9 +709,9 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness();
 
         //Act
-        var storeA = (await CallAsync(harness, StoreAdministrator(), "get_store_settings", new { store_id = StoreA, changed_only = true })).EnsureSucceeded().Json;
-        var storeB = (await CallAsync(harness, StoreAdministrator(), "get_store_settings", new { store_id = StoreB, changed_only = true })).EnsureSucceeded().Json;
-        var storeBAll = (await CallAsync(harness, StoreAdministrator(), "get_store_settings", new { store_id = StoreB })).EnsureSucceeded().Json;
+        var storeA = (await CallAsync(harness, StoreAdministrator(harness), "get_store_settings", new { store_id = StoreA, changed_only = true })).EnsureSucceeded().Json;
+        var storeB = (await CallAsync(harness, StoreAdministrator(harness), "get_store_settings", new { store_id = StoreB, changed_only = true })).EnsureSucceeded().Json;
+        var storeBAll = (await CallAsync(harness, StoreAdministrator(harness), "get_store_settings", new { store_id = StoreB })).EnsureSucceeded().Json;
 
         //Assert
         Assert.Equal([TaxCalculation.Name], GetSettingNames(storeA));
@@ -727,7 +728,7 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness();
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "get_store_settings", new { store_id = StoreA, module_id = MapsApiKey.ModuleId });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "get_store_settings", new { store_id = StoreA, module_id = MapsApiKey.ModuleId });
 
         //Assert
         var json = result.EnsureSucceeded().Json;
@@ -742,7 +743,7 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness();
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "compare_store_settings", new { store_id = StoreA });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "compare_store_settings", new { store_id = StoreA });
 
         //Assert
         var json = result.EnsureSucceeded().Json;
@@ -764,8 +765,8 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness(data);
 
         //Act
-        var all = await CallAsync(harness, StoreAdministrator(), "get_store_settings", new { store_id = StoreA });
-        var changedOnly = await CallAsync(harness, StoreAdministrator(), "get_store_settings", new { store_id = StoreA, changed_only = true });
+        var all = await CallAsync(harness, StoreAdministrator(harness), "get_store_settings", new { store_id = StoreA });
+        var changedOnly = await CallAsync(harness, StoreAdministrator(harness), "get_store_settings", new { store_id = StoreA, changed_only = true });
 
         //Assert
         Assert.Empty(GetSettingNames(all));
@@ -784,8 +785,8 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness(data);
 
         //Act
-        var withForcedOther = await CallAsync(harness, StoreAdministrator(), "compare_store_settings", new { store_id = StoreA, other_store_id = StoreB });
-        var ofForcedStore = await CallAsync(harness, StoreAdministrator(), "compare_store_settings", new { store_id = StoreB, other_store_id = StoreA });
+        var withForcedOther = await CallAsync(harness, StoreAdministrator(harness), "compare_store_settings", new { store_id = StoreA, other_store_id = StoreB });
+        var ofForcedStore = await CallAsync(harness, StoreAdministrator(harness), "compare_store_settings", new { store_id = StoreB, other_store_id = StoreA });
 
         //Assert
         Assert.Empty(withForcedOther.EnsureSucceeded().Json.GetProperty("differences").GetProperty("items").EnumerateArray());
@@ -801,7 +802,7 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness(new TestFailingChoicesPart());
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "get_store_setup_options");
+        var result = await CallAsync(harness, StoreAdministrator(harness), "get_store_setup_options");
 
         //Assert
         var json = result.EnsureSucceeded().Json;
@@ -813,16 +814,19 @@ public class StoreReadToolsTests
     }
 
     // A part's choices are its module's data: they show with the part's read permission, as its state and findings do,
-    // and the row says when they do not.
+    // and the row says when they do not. The store administrator's role holds every part's permissions, so the user
+    // without the grant holds Store's own permissions only.
     [Fact]
     public async Task GetStoreSetupOptions_ShowsAPartsChoices_OnlyWithThePartsReadPermission()
     {
         //Arrange
         await using var harness = CreateHarness(new TestChoicesPart(2));
-        var reader = McpTestUser.Create("lists-reader").WithPermissions(RolePermissions).WithPermissions(TestChoicesPart.ReadPermission);
+        var storePermissions = StoreAdministratorRoleDeclaration.Create().Permissions.Select(x => x.Name).ToArray();
+        var storeAdministrator = McpTestUser.WithPermissions("store-admin", storePermissions);
+        var reader = McpTestUser.Create("lists-reader").WithPermissions(storePermissions).WithPermissions(TestChoicesPart.ReadPermission);
 
         //Act
-        var withoutGrant = await CallAsync(harness, StoreAdministrator(), "get_store_setup_options");
+        var withoutGrant = await CallAsync(harness, storeAdministrator, "get_store_setup_options");
         var withGrant = await CallAsync(harness, reader, "get_store_setup_options");
 
         //Assert
@@ -858,10 +862,9 @@ public class StoreReadToolsTests
     {
         //Arrange
         await using var harness = CreateHarness(new TestChoicesPart(60, kindCount: 3));
-        var reader = McpTestUser.Create("lists-reader").WithPermissions(RolePermissions).WithPermissions(TestChoicesPart.ReadPermission);
 
-        //Act
-        var result = await CallAsync(harness, reader, "get_store_setup_options");
+        //Act: the role holds the part's read permission, as it holds every part's
+        var result = await CallAsync(harness, StoreAdministrator(harness), "get_store_setup_options");
 
         //Assert
         var part = GetOptionsPart(result, "lists");
@@ -883,7 +886,7 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness();
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "get_store_readiness_report", new { store_id = StoreA, currency, country });
+        var result = await CallAsync(harness, StoreAdministrator(harness), "get_store_readiness_report", new { store_id = StoreA, currency, country });
 
         //Assert
         result.EnsureOutcome(McpToolCallOutcome.Failed);
@@ -898,7 +901,7 @@ public class StoreReadToolsTests
         await using var harness = CreateHarness();
 
         //Act
-        var result = await CallAsync(harness, StoreAdministrator(), "get_store_setup_options");
+        var result = await CallAsync(harness, StoreAdministrator(harness), "get_store_setup_options");
 
         //Assert
         var properties = GetOptionsPart(result, "basics").GetProperty("section_schema").GetProperty("properties");

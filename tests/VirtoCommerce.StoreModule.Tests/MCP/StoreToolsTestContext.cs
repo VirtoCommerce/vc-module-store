@@ -17,6 +17,7 @@ using VirtoCommerce.Platform.Core.Common;
 using VirtoCommerce.Platform.Core.Localizations;
 using VirtoCommerce.Platform.Core.Modularity;
 using VirtoCommerce.Platform.Core.Settings;
+using VirtoCommerce.StoreModule.Core.MCP;
 using VirtoCommerce.StoreModule.Core.MCP.StoreSetup;
 using VirtoCommerce.StoreModule.Core.Model;
 using VirtoCommerce.StoreModule.Core.Services;
@@ -36,14 +37,6 @@ public static class StoreToolsTestContext
 
     // What a user without catalog:read gets in place of the finding of CreateCatalogPart.
     public const string CatalogNotShown = "Test part catalog: 1 finding not shown, 1 blocking going live (needs catalog:read)";
-
-    // The role of a store administrator who works through an AI agent, as the README writes it down.
-    public static readonly string[] RolePermissions =
-    [
-        "store:access", "store:read", "store:create", "store:update", "catalog:read", "catalog:create", "catalog:update",
-        "catalog:BrowseFilters:Read", "catalog:BrowseFilters:Update", "pricing:read", "inventory:fulfillment:read", "payment:read",
-        "payment:update", "shipping:read", "shipping:update", "tax:read", "tax:update", "platform:setting:read", "mcp:audit:read",
-    ];
 
     public static readonly SettingDescriptor TaxCalculation = new() { Name = "Stores.TaxCalculationEnabled", ModuleId = "VirtoCommerce.Store", ValueType = SettingValueType.Boolean, DefaultValue = false };
     public static readonly SettingDescriptor MapsApiKey = new() { Name = "Shipping.Bopis.GoogleMaps.ApiKey", ModuleId = "VirtoCommerce.Shipping", ValueType = SettingValueType.ShortText };
@@ -113,9 +106,11 @@ public static class StoreToolsTestContext
         };
     }
 
-    public static ClaimsPrincipal StoreAdministrator()
+    // A store administrator who works through an AI agent: the role as the platform assembles it, from Store's declaration
+    // and the parts of a store's setup the harness has.
+    public static ClaimsPrincipal StoreAdministrator(McpToolHarness harness)
     {
-        return McpTestUser.WithPermissions("store-admin", RolePermissions);
+        return McpTestUser.WithPermissions("store-admin", harness.GetRolePermissions(StoreAdministratorRole.Id));
     }
 
     // A user who reads and changes stores without the catalog part's read permission
