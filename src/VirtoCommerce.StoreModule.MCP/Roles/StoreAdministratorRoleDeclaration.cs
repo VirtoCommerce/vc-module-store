@@ -16,7 +16,7 @@ public static class StoreAdministratorRoleDeclaration
         {
             Id = StoreAdministratorRole.Id,
             ModuleId = ModuleConstants.ModuleId,
-            Name = "Store administrator",
+            Name = "Store administrator (AI agents)",
             Description = "Sets stores up and runs them through an AI agent: creates a configured store, checks whether a store is ready to open, " +
                 "changes its setup and settings, and opens or closes it.",
             Permissions =

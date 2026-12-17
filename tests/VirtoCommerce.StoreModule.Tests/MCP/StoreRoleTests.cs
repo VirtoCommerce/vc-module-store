@@ -59,6 +59,15 @@ public class StoreRoleTests
         McpReadme.Find().VerifyPermissions(ReadmeRoleHeading, declared);
     }
 
+    // Role names are unique on a platform, and the B2B storefront's own Store administrator role takes the plain name:
+    // Agent setup creates the role under a name that says it is for AI agents.
+    [Fact]
+    public void TheRole_IsNamedForAIAgents()
+    {
+        //Act & Assert
+        Assert.Equal("Store administrator (AI agents)", StoreAdministratorRoleDeclaration.Create().Name);
+    }
+
     [Fact]
     public async Task GetStoreReadinessReport_UserWithTheRolePermissions_ReadsThePaymentPricingInventoryAndFilteringFindings()
     {

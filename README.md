@@ -98,7 +98,7 @@ A change that waits meets the store as it is when it is approved. The approver s
 
 ### The role
 
-**Store administrator** sets stores up and runs them through an AI agent: creates a configured store, checks whether a store is ready to open, changes its setup and settings, and opens or closes it. The MCP module's **Agent setup** screen (Configuration → AI agents (MCP) in the Admin Shell) creates the role with one action and shows what it opens on your platform.
+**Store administrator (AI agents)** sets stores up and runs them through an AI agent: creates a configured store, checks whether a store is ready to open, changes its setup and settings, and opens or closes it. The MCP module's **Agent setup** screen (Configuration → AI agents (MCP) in the Admin Shell) creates the role with one action and shows what it opens on your platform.
 
 Store declares these permissions of the role (`StoreAdministratorRoleDeclaration`):
 
