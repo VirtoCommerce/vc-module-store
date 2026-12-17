@@ -31,8 +31,8 @@ angular.module(moduleName, [
     )
     .run(
         ['platformWebApp.bladeNavigationService', 'platformWebApp.metaFormsService', 'platformWebApp.mainMenuService',
-            'platformWebApp.widgetService', '$state', 'platformWebApp.permissionScopeResolver', 'virtoCommerce.storeModule.stores',
-            function (bladeNavigationService, metaFormsService, mainMenuService, widgetService, $state, scopeResolver, stores) {
+            'platformWebApp.widgetService', '$state', 'platformWebApp.permissionScopeResolver', 'virtoCommerce.storeModule.stores', 'platformWebApp.authService',
+            function (bladeNavigationService, metaFormsService, mainMenuService, widgetService, $state, scopeResolver, stores, authService) {
                 //Register module in main menu
                 var menuItem = {
                     path: 'browse/store',
@@ -48,7 +48,9 @@ angular.module(moduleName, [
                     {
                         name: 'storeId',
                         templateUrl: 'Modules/$(VirtoCommerce.Store)/Scripts/blades/templates/accountDetails/storeId.html',
-                        priority: 100
+                        priority: 100,
+                        // the store picker searches stores: without store:read it can only fail
+                        isVisibleFn: function () { return authService.checkPermission('store:read'); }
                     }
                 ]);
                 metaFormsService.registerMetaFields('storeDetails', []);
