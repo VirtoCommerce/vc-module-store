@@ -30,9 +30,24 @@ angular.module(moduleName, [
         }]
     )
     .run(
-        ['platformWebApp.bladeNavigationService', 'platformWebApp.metaFormsService', 'platformWebApp.mainMenuService',
+        ['platformWebApp.metaFormsService', 'platformWebApp.authService',
+            function (metaFormsService, authService) {
+                metaFormsService.registerMetaFields('accountDetails', [
+                    {
+                        name: 'storeId',
+                        templateUrl: 'Modules/$(VirtoCommerce.Store)/Scripts/blades/templates/accountDetails/storeId.html',
+                        priority: 100,
+                        // the store picker searches stores: without store:read it can only fail
+                        isVisibleFn: function () { return authService.checkPermission('store:read'); }
+                    }
+                ]);
+                metaFormsService.registerMetaFields('storeDetails', []);
+            }]
+    )
+    .run(
+        ['platformWebApp.bladeNavigationService', 'platformWebApp.mainMenuService',
             'platformWebApp.widgetService', '$state', 'platformWebApp.permissionScopeResolver', 'virtoCommerce.storeModule.stores',
-            function (bladeNavigationService, metaFormsService, mainMenuService, widgetService, $state, scopeResolver, stores) {
+            function (bladeNavigationService, mainMenuService, widgetService, $state, scopeResolver, stores) {
                 //Register module in main menu
                 var menuItem = {
                     path: 'browse/store',
@@ -43,15 +58,6 @@ angular.module(moduleName, [
                     permission: 'store:access'
                 };
                 mainMenuService.addMenuItem(menuItem);
-
-                metaFormsService.registerMetaFields('accountDetails', [
-                    {
-                        name: 'storeId',
-                        templateUrl: 'Modules/$(VirtoCommerce.Store)/Scripts/blades/templates/accountDetails/storeId.html',
-                        priority: 100
-                    }
-                ]);
-                metaFormsService.registerMetaFields('storeDetails', []);
 
                 //Register widgets in store details
                 widgetService.registerWidget({
