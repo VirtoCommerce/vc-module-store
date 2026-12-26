@@ -1,9 +1,11 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Caching.Memory;
 using Moq;
 using VirtoCommerce.Platform.Core.Caching;
 using VirtoCommerce.Platform.Core.Domain;
 using VirtoCommerce.Platform.Core.Events;
+using VirtoCommerce.Platform.Core.Exceptions;
 using VirtoCommerce.Platform.Core.Settings;
 using VirtoCommerce.Platform.Data.Repositories;
 using VirtoCommerce.StoreModule.Core.Model;
@@ -107,6 +109,22 @@ namespace VirtoCommerce.StoreModule.Tests
 
             var exception = await Record.ExceptionAsync(act);
             Assert.Null(exception);
+        }
+
+        [Fact]
+        public async Task SaveChanges_WhenASettingIsRefused_StoreIsNotSaved()
+        {
+            _mockSettingsManager.Setup(x => x.AllRegisteredSettings).Returns([]);
+            _mockSettingsManager
+                .Setup(x => x.CheckObjectSettingsAsync(It.IsAny<IEnumerable<ObjectSettingEntry>>()))
+                .ThrowsAsync(new PlatformException("refused"));
+            var store = new Store { Id = "store", Name = "Store", Settings = [new ObjectSettingEntry { Name = "A", Value = "B" }] };
+
+            var exception = await Assert.ThrowsAsync<PlatformException>(() => GetStoreService().SaveChangesAsync([store]));
+
+            Assert.Equal("refused", exception.Message);
+            _mockUnitOfWork.Verify(x => x.CommitAsync(), Times.Never);
+            _mockSettingsManager.Verify(x => x.SaveObjectSettingsAsync(It.IsAny<IEnumerable<ObjectSettingEntry>>()), Times.Never);
         }
 
         private StoreService GetStoreService()

@@ -98,7 +98,9 @@ namespace VirtoCommerce.StoreModule.Data.Services
         protected override Task BeforeSaveChanges(IList<Store> models)
         {
             ValidateStoresProperties(models);
-            return Task.CompletedTask;
+
+            // The settings are saved after the store: check them first, so a refused setting leaves the store unchanged
+            return _settingsManager.DeepCheckSettingsAsync(models);
         }
 
         protected override Task AfterSaveChangesAsync(IList<Store> models, IList<GenericChangedEntry<Store>> changedEntries)
