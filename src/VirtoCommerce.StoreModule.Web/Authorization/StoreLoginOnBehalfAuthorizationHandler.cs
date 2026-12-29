@@ -18,7 +18,7 @@ public sealed class StoreLoginOnBehalfAuthorizationHandler(IOptions<MvcNewtonsof
 
     protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, LoginOnBehalfRequirement requirement, ApplicationUser resource)
     {
-        if (resource.StoreId.IsNullOrEmpty())
+        if (resource.StoreId.IsNullOrEmpty() || !IsCustomer(resource))
         {
             return Task.CompletedTask;
         }
@@ -35,5 +35,11 @@ public sealed class StoreLoginOnBehalfAuthorizationHandler(IOptions<MvcNewtonsof
         }
 
         return Task.CompletedTask;
+    }
+
+    // CustomUserClaimsPrincipalFactory treats an empty user type as Customer.
+    private static bool IsCustomer(ApplicationUser user)
+    {
+        return user.UserType.IsNullOrEmpty() || user.UserType.EqualsIgnoreCase(nameof(UserType.Customer));
     }
 }
