@@ -80,6 +80,8 @@ namespace VirtoCommerce.StoreModule.Web
                 }
             });
 
+            AbstractTypeFactory<PermissionScope>.RegisterType<StoreSelectedScope>();
+
             serviceCollection.AddTransient<LogChangesChangedEventHandler>();
             serviceCollection.AddTransient<SendStoreUserVerificationEmailHandler>();
 
@@ -139,8 +141,6 @@ namespace VirtoCommerce.StoreModule.Web
             permissionsRegistrar.RegisterPermissions(ModuleInfo.Id, "Store", ModuleConstants.Security.Permissions.AllPermissions);
 
             // Register permission scopes
-            AbstractTypeFactory<PermissionScope>.RegisterType<StoreSelectedScope>();
-
             permissionsRegistrar.WithAvailabeScopesForPermissions(
                 [
                     SecurityLoginOnBehalf,
