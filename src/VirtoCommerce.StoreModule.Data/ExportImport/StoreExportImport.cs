@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using VirtoCommerce.Platform.Core.Common;
+using VirtoCommerce.Platform.Core.Exceptions;
 using VirtoCommerce.Platform.Core.ExportImport;
 using VirtoCommerce.StoreModule.Core.Model;
 using VirtoCommerce.StoreModule.Core.Model.Search;
@@ -72,11 +74,39 @@ namespace VirtoCommerce.StoreModule.Data.ExportImport
                 {
                     if (reader.Value.ToString() == "Stores")
                     {
-                        await reader.DeserializeArrayWithPagingAsync<Store>(_jsonSerializer, _batchSize, items => _storeService.SaveChangesAsync(items), processedCount =>
+                        await reader.DeserializeArrayWithPagingAsync<Store>(_jsonSerializer, _batchSize, items => SaveStoresAsync(items, progressInfo, cancellationToken), processedCount =>
                         {
                             progressInfo.Description = $"{processedCount} stores have been imported";
                             progressCallback(progressInfo);
                         }, cancellationToken);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// A store can be refused, e.g. because a setting needs something this environment does not have. Then the stores
+        /// of the batch are saved one by one, so only the refused ones are skipped, and the log names them with the reason.
+        /// </summary>
+        private async Task SaveStoresAsync(IList<Store> stores, ExportImportProgressInfo progressInfo, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await _storeService.SaveChangesAsync(stores);
+            }
+            catch (PlatformException)
+            {
+                foreach (var store in stores)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    try
+                    {
+                        await _storeService.SaveChangesAsync([store]);
+                    }
+                    catch (PlatformException ex)
+                    {
+                        progressInfo.Errors.Add($"The store \"{store.Id}\" has not been imported: {ex.Message}");
                     }
                 }
             }

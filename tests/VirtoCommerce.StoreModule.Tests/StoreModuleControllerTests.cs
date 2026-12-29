@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
+using VirtoCommerce.Platform.Core.Exceptions;
 using VirtoCommerce.Platform.Core.Security;
 using VirtoCommerce.StoreModule.Core;
 using VirtoCommerce.StoreModule.Core.Model;
@@ -129,6 +130,26 @@ namespace VirtoCommerce.StoreModule.Tests
             var result = await CreateController().PatchStore(ScopedStoreId, patch);
 
             AssertValidationErrors(result);
+        }
+
+        [Fact]
+        public async Task SaveStore_WhenASettingIsRefused_ReturnsBadRequestWithTheMessage()
+        {
+            _callerPermissions[ModuleConstants.Security.Permissions.Update] = [ScopedStoreId];
+            _storeService
+                .Setup(x => x.SaveChangesAsync(It.IsAny<IList<Store>>()))
+                .ThrowsAsync(new PlatformException("refused"));
+            var patch = new JsonPatchDocument<Store>();
+            patch.Replace(x => x.Name, "New name");
+
+            var created = await CreateController().CreateStore(new Store { Id = "NEW" });
+            var updated = await CreateController().UpdateStore(new Store { Id = ScopedStoreId });
+            var patched = await CreateController().PatchStore(ScopedStoreId, patch);
+
+            foreach (var result in new[] { created.Result, updated, patched })
+            {
+                result.Should().BeOfType<BadRequestObjectResult>().Which.Value.Should().BeEquivalentTo(new { message = "refused" });
+            }
         }
 
         [Fact]

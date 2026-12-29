@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 using VirtoCommerce.NotificationsModule.Core.Model;
 using VirtoCommerce.NotificationsModule.Core.Services;
 using VirtoCommerce.Platform.Core.Common;
+using VirtoCommerce.Platform.Core.Exceptions;
 using VirtoCommerce.Platform.Core.Security;
 using VirtoCommerce.StoreModule.Core;
 using VirtoCommerce.StoreModule.Core.Model;
@@ -135,6 +136,10 @@ namespace VirtoCommerce.StoreModule.Web.Controllers.Api
             {
                 return ValidationErrors(ex);
             }
+            catch (PlatformException ex)
+            {
+                return SettingsRefused(ex);
+            }
 
             return Ok(store);
         }
@@ -160,6 +165,10 @@ namespace VirtoCommerce.StoreModule.Web.Controllers.Api
             catch (ValidationException ex)
             {
                 return ValidationErrors(ex);
+            }
+            catch (PlatformException ex)
+            {
+                return SettingsRefused(ex);
             }
 
             return NoContent();
@@ -368,6 +377,10 @@ namespace VirtoCommerce.StoreModule.Web.Controllers.Api
             {
                 return ValidationErrors(ex);
             }
+            catch (PlatformException ex)
+            {
+                return SettingsRefused(ex);
+            }
 
             return NoContent();
         }
@@ -383,6 +396,14 @@ namespace VirtoCommerce.StoreModule.Web.Controllers.Api
             }
 
             return BadRequest(ModelState);
+        }
+
+        /// <summary>
+        /// Returns the refusal of a store setting as 400 Bad Request, in the format of the platform settings API: nothing is saved and the administrator can fix the value
+        /// </summary>
+        protected virtual ActionResult SettingsRefused(PlatformException exception)
+        {
+            return BadRequest(new { message = exception.Message });
         }
     }
 }
