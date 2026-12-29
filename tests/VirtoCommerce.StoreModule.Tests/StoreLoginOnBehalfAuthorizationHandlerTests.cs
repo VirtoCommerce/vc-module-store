@@ -56,17 +56,20 @@ public class StoreLoginOnBehalfAuthorizationHandlerTests
     }
 
     [Theory]
-    [InlineData(nameof(UserType.Customer), true)]
-    [InlineData(null, true)]
-    [InlineData("", true)]
-    [InlineData(nameof(UserType.Manager), false)]
-    [InlineData(nameof(UserType.Administrator), false)]
-    public async Task HandleAsync_UserOfAllowedStore_SucceedsOnlyForCustomer(string userType, bool expectedHasSucceeded)
+    [InlineData(nameof(UserType.Customer), false, true)]
+    [InlineData(null, false, true)]
+    [InlineData("", false, true)]
+    [InlineData(nameof(UserType.Manager), false, false)]
+    [InlineData(nameof(UserType.Administrator), false, false)]
+    [InlineData(nameof(UserType.Customer), true, false)]
+    [InlineData(null, true, false)]
+    [InlineData("", true, false)]
+    public async Task HandleAsync_UserOfAllowedStore_SucceedsOnlyForCustomer(string userType, bool isAdministrator, bool expectedHasSucceeded)
     {
         // Arrange
         const string storeId = "test-store";
         var operatorPrincipal = new ClaimsPrincipal(new ClaimsIdentity([PermissionClaim(storeId)], _authenticationType));
-        var impersonatedUser = new ApplicationUser { Id = "user-1", StoreId = storeId, UserType = userType };
+        var impersonatedUser = new ApplicationUser { Id = "user-1", StoreId = storeId, UserType = userType, IsAdministrator = isAdministrator };
         var context = new AuthorizationHandlerContext([new LoginOnBehalfRequirement()], operatorPrincipal, impersonatedUser);
         var handler = CreateHandler();
 

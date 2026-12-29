@@ -37,9 +37,10 @@ public sealed class StoreLoginOnBehalfAuthorizationHandler(IOptions<MvcNewtonsof
         return Task.CompletedTask;
     }
 
-    // CustomUserClaimsPrincipalFactory treats an empty user type as Customer.
     private static bool IsCustomer(ApplicationUser user)
     {
-        return user.UserType.IsNullOrEmpty() || user.UserType.EqualsIgnoreCase(nameof(UserType.Customer));
+        return !user.IsAdministrator &&
+               (user.UserType.IsNullOrEmpty() ||
+                user.UserType.EqualsIgnoreCase(nameof(UserType.Customer)));
     }
 }
